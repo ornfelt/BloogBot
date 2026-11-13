@@ -1751,7 +1751,7 @@ namespace BloogBot.UI
         void OnChatMessageCallback(object sender, OnChatMessageArgs e)
         {
             var player = ObjectManager.Player;
-            if (player != null && !CityNames.Contains(ObjectManager.ZoneText))
+            if (player != null && player.IsValid && !CityNames.Contains(ObjectManager.ZoneText))
             {
                 if (e.ChatChannel == "Say")
                     DiscordClientWrapper.SendMessage($"{player.Name} saw a chat message from {e.UnitName}: {e.Message}");
@@ -1774,8 +1774,9 @@ namespace BloogBot.UI
                     // so it can pick up Player in the window between the client tearing the world
                     // down and ObjectManager noticing. Reading a freed object there is an access
                     // violation, which .NET 9 cannot catch. IsLoggedIn only reads a fixed static
-                    // address, so it is safe to call from this thread.
-                    if (player != null && ObjectManager.IsLoggedIn)
+                    // address, so it is safe to call from this thread - and it goes before IsValid,
+                    // which reads the object itself.
+                    if (player != null && ObjectManager.IsLoggedIn && player.IsValid)
                     {
                         if (!readyForCommands)
                         {

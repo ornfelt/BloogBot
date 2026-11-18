@@ -19,6 +19,13 @@ namespace BloogBot.UI.Avalonia
         {
             AppBuilder.Configure<App>()
                 .UsePlatformDetect()
+                // The Avalonia counterpart of the WPF shell's RenderOptions.ProcessRenderMode =
+                // RenderMode.SoftwareOnly (upstream 523a786): render in software so the shell does not
+                // create a GPU device (ANGLE / Direct3D 11 by default) inside WoW's process beside
+                // WoW's own D3D9 device, which in-process D3D hooks/overlays can trip over. Avalonia
+                // picks its renderer when the app is built, so it is set here rather than in
+                // OnFrameworkInitializationCompleted.
+                .With(new Win32PlatformOptions { RenderingMode = new[] { Win32RenderingMode.Software } })
                 .StartWithClassicDesktopLifetime(new string[0]);
         }
 

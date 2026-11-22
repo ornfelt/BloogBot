@@ -1,4 +1,4 @@
-﻿using BloogBot.Game;
+using BloogBot.Game;
 using BloogBot.Game.Enums;
 using BloogBot.Game.Objects;
 using System;
@@ -10,13 +10,20 @@ namespace BloogBot.AI.SharedStates
 {
     public class StuckState : IBotState
     {
-        static readonly Stopwatch stopwatch = new Stopwatch();
+#if !USE_CUSTOM_CHANGES
+        const int StuckTimeoutMs = 5000;
+#endif
+
         static readonly Random random = new Random();
 
+        readonly Stopwatch stopwatch = new Stopwatch();
         readonly Stack<IBotState> botStates;
         readonly IDependencyContainer container;
         readonly LocalPlayer player;
         readonly Position startingPosition;
+#if !USE_CUSTOM_CHANGES
+        readonly int startTime = Environment.TickCount;
+#endif
 
         State state = State.Stuck;
 
@@ -39,7 +46,8 @@ namespace BloogBot.AI.SharedStates
             if (player.Position.DistanceTo(startingPosition) > posDistance || player.IsInCombat 
                 || wpDistance < 3)
 #else
-            if (player.Position.DistanceTo(startingPosition) > 3)
+            if (player.Position.DistanceTo(startingPosition) > 3 ||
+                Environment.TickCount - startTime > StuckTimeoutMs)
 #endif
             {
                 StopMovement();

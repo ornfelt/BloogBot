@@ -1,4 +1,4 @@
-﻿// Ported from BloogBot/BloogBot/AI/SharedStates/ResurrectFromGraveyardState.cs (.NET Framework 4.8 -> .NET 9). Replica - do not redesign.
+// Ported from BloogBot/BloogBot/AI/SharedStates/ResurrectFromGraveyardState.cs (.NET Framework 4.8 -> .NET 9). Replica - do not redesign.
 using System.Collections.Generic;
 using System.Linq;
 using BloogBot.Game;
@@ -27,8 +27,11 @@ namespace BloogBot.AI.SharedStates
             // At any point, if we're already alive, just leave the state.
             if (!player.InGhostForm)
             {
-                Wait.RemoveAll();
-                botStates.Pop();
+                if (player.IsAlive)
+                {
+                    Wait.RemoveAll();
+                    botStates.Pop();
+                }
                 return;
             }
 
@@ -54,7 +57,7 @@ namespace BloogBot.AI.SharedStates
             {
                 if (Wait.For("LeaveDelay", 2000))
                 {
-                    if (player.InGhostForm)
+                    if (!player.IsAlive)
                     {
                         // Somehow we didn't successfully resurrect. Just try again.
                         state = State.Uninitialized;

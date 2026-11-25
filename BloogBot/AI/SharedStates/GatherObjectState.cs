@@ -1,4 +1,4 @@
-﻿// Ported from BloogBot/BloogBot/AI/SharedStates/GatherObjectState.cs (.NET Framework 4.8 -> .NET 9). Replica - do not redesign.
+// Ported from BloogBot/BloogBot/AI/SharedStates/GatherObjectState.cs (.NET Framework 4.8 -> .NET 9). Replica - do not redesign.
 using BloogBot.Game;
 using BloogBot.Game.Objects;
 using System;
@@ -10,6 +10,7 @@ namespace BloogBot.AI.SharedStates
     class GatherObjectState : IBotState
     {
         readonly Stack<IBotState> botStates;
+        readonly IDependencyContainer container;
         readonly WoWGameObject target;
         readonly LocalPlayer player;
         readonly Action onDeadline;
@@ -24,6 +25,7 @@ namespace BloogBot.AI.SharedStates
             Action onDeadline = null)
         {
             this.botStates = botStates;
+            this.container = container;
             this.target = target;
             this.onDeadline = onDeadline;
             player = ObjectManager.Player;
@@ -36,7 +38,7 @@ namespace BloogBot.AI.SharedStates
                 startTime = Environment.TickCount;
             }
 
-            if (player.IsInCombat)
+            if (player.IsInCombat && container.FindThreat() != null)
             {
                 botStates.Pop();
                 return;

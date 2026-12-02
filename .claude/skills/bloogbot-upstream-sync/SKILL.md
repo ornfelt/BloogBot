@@ -708,7 +708,7 @@ ls "$FORK/.git/CHERRY_PICK_HEAD" 2>/dev/null && echo "CHERRY-PICK IN PROGRESS"
 git -C "$FORK" remote -v
 ```
 
-`upstream_info.txt`'s commit and the ledger's high-water mark must name the same commit. If they
+`upstream_info.txt`'s `commit` line(s) and the ledger's high-water mark must name the same commit(s). If they
 disagree, the ledger rows decide (see "upstream_info.txt") and the run corrects the file.
 
 A cherry-pick already in progress means a previous run stopped on a conflict question. Do not start
@@ -956,11 +956,19 @@ them does. So after a fetch, the commits the fork still has to take are exactly
 
 ```bash
 git -C "$FORK" log --reverse --date-order --format='%h %cs %s' \
-  "$(awk '/commit/{print $2}' "$FORK/upstream_info.txt")..upstream/main"
+  upstream/main $(awk '/^ *commit/{print "^" $2}' "$FORK/upstream_info.txt")
 ```
 
 which is the quick cross-check against the ledger's `pending` rows (equal when nothing was landed
 out of order).
+
+**One `commit` line per tip of the mark.** Normally that is one line. Should the mark ever be a
+pair - two lines of history that both have decided commits, neither tip containing the other - each
+tip gets its own `commit` line, the newest (by commit date) first, and a `<high-water>..upstream/main`
+range means `upstream/main ^<tip> ^<tip>` (the command above already excludes every line). A tip
+that is an ancestor of another tip is dropped, which is how a pair goes back to one line. Tools that
+read the file (`git_port_status.py` in `my_notes/scripts/git_stats`) exclude every `commit` line
+when counting. This rule is the same in every upstream-sync skill.
 
 ### Picking up the current state
 

@@ -1,6 +1,6 @@
 ---
 name: bloogbot-net9-port
-description: Port the .NET Framework 4.8 BloogBot solution (Code2/C#/BloogBot) to .NET 9 in a new sibling tree Code2/C#/BloogBot_net9. The port is a faithful replica - same files, same types, same members, same behavior - not a redesign. The WPF UI is split into a UI-agnostic abstraction plus two interchangeable shells, WPF (default) and Avalonia, that carry the same controls and both default to dark mode with a light toggle. The USE_CUSTOM_CHANGES preprocessor directive is carried over unchanged, anything that looks like a real bug is tagged POTENTIAL BUG FOUND rather than fixed, and the native Loader.dll is rewritten from the .NET Framework CLR hosting API to nethost/hostfxr. Run it over and over - each run does one slice, leaves the solution building, updates PORT_STATUS.md and writes commit_message.txt.
+description: Port the .NET Framework 4.8 BloogBot solution (dev/cs/BloogBot) to .NET 9 in a new sibling tree dev/cs/BloogBot_net9. The port is a faithful replica - same files, same types, same members, same behavior - not a redesign. The WPF UI is split into a UI-agnostic abstraction plus two interchangeable shells, WPF (default) and Avalonia, that carry the same controls and both default to dark mode with a light toggle. The USE_CUSTOM_CHANGES preprocessor directive is carried over unchanged, anything that looks like a real bug is tagged POTENTIAL BUG FOUND rather than fixed, and the native Loader.dll is rewritten from the .NET Framework CLR hosting API to nethost/hostfxr. Run it over and over - each run does one slice, leaves the solution building, updates PORT_STATUS.md and writes commit_message.txt.
 disable-model-invocation: true
 argument-hint: "[empty means the next unported slice, or: setup, status, port <project-or-file>, ui [wpf|avalonia], native, review <path>, verify]"
 ---
@@ -34,11 +34,11 @@ here - none of them apply to this tree.
 
 Source (read-only reference), the .NET Framework 4.8 solution, on branch `migrate-to-net9`:
 
-`$code_root_dir/Code2/C#/BloogBot` (PowerShell: `$env:code_root_dir\Code2\C#\BloogBot`)
+`$code_root_dir/dev/cs/BloogBot` (PowerShell: `$env:code_root_dir\dev\cs\BloogBot`)
 
 Target, created by setup mode, its own git repository, on branch `net9-port`:
 
-`$code_root_dir/Code2/C#/BloogBot_net9` (PowerShell: `$env:code_root_dir\Code2\C#\BloogBot_net9`)
+`$code_root_dir/dev/cs/BloogBot_net9` (PowerShell: `$env:code_root_dir\dev\cs\BloogBot_net9`)
 
 The source tree stays on .NET Framework and keeps receiving upstream syncs. **Never edit it** apart
 from this skill file and its own `commit_message.txt`. That is what makes `bloogbot-upstream-sync`
@@ -76,8 +76,8 @@ The `BloogBot` project's internal layout, which the port mirrors exactly:
 
 ## Scope guard
 
-Write only inside `$code_root_dir/Code2/C#/BloogBot_net9`, plus this skill file and
-`commit_message.txt` in the source repo. Nothing else under `Code2/C#` is touched. **Never edit the
+Write only inside `$code_root_dir/dev/cs/BloogBot_net9`, plus this skill file and
+`commit_message.txt` in the source repo. Nothing else under `dev/cs` is touched. **Never edit the
 source tree's code** - not a `.cs`, not a `.csproj`, not a `.vcxproj`, not a `.xaml`, not a `.sql`.
 It has to keep building as it is and it has to stay the reference for every later run. If the source
 looks wrong, tag it in the *port* (see "POTENTIAL BUG FOUND") and say so in the summary instead of
@@ -89,8 +89,8 @@ The two repositories use **different branch names on purpose**. The source tree 
 `migrate-to-net9`; the port is on `net9-port`. Every run starts by making sure of both:
 
 ```bash
-SRC="$code_root_dir/Code2/C#/BloogBot"
-DST="$code_root_dir/Code2/C#/BloogBot_net9"
+SRC="$code_root_dir/dev/cs/BloogBot"
+DST="$code_root_dir/dev/cs/BloogBot_net9"
 
 # source repo - the branch already exists in the normal case
 cd "$SRC"
@@ -189,8 +189,8 @@ Work out the current state from the trees themselves - that is the authoritative
 deciding anything:
 
 ```bash
-SRC="$code_root_dir/Code2/C#/BloogBot"
-DST="$code_root_dir/Code2/C#/BloogBot_net9"
+SRC="$code_root_dir/dev/cs/BloogBot"
+DST="$code_root_dir/dev/cs/BloogBot_net9"
 
 # does the solution exist at all?
 ls "$DST/BloogBot_net9.sln"
@@ -320,7 +320,7 @@ Each group depends on the ones above it. Bottom-up: nothing is ported before the
 
 ## Project layout
 
-One solution under `$code_root_dir/Code2/C#/BloogBot_net9`, SDK-style throughout:
+One solution under `$code_root_dir/dev/cs/BloogBot_net9`, SDK-style throughout:
 
 | Project | TFM | Output | Notes |
 | --- | --- | --- | --- |
@@ -505,9 +505,9 @@ Rules:
 
 Create, in this order:
 
-1. **`$code_root_dir/Code2/C#/BloogBot_net9/`** and `git init -b net9-port` inside it.
-   `Code2/C#` already exists and holds the other C# projects, so create only the `BloogBot_net9`
-   directory inside it - nothing else in `Code2/C#` is touched.
+1. **`$code_root_dir/dev/cs/BloogBot_net9/`** and `git init -b net9-port` inside it.
+   `dev/cs` already exists and holds the other C# projects, so create only the `BloogBot_net9`
+   directory inside it - nothing else in `dev/cs` is touched.
 
 2. **`Directory.Build.props`**:
 
@@ -602,7 +602,7 @@ Create, in this order:
 6. **`README.md`** - what the port is, the project table, the four build commands from
    "Verification", how `-p:Ui=` and `-p:UseCustomChanges=` work, which x86 .NET runtime has to be
    installed for injection to work, how `grep -rn "POTENTIAL BUG FOUND"` is meant to be used, and
-   the note that the source tree at `Code2/C#/BloogBot` stays the reference and keeps receiving
+   the note that the source tree at `dev/cs/BloogBot` stays the reference and keeps receiving
    upstream syncs.
 
 7. **`PORT_STATUS.md`** - the ledger continue mode reads and updates. Committed, short, and
@@ -835,7 +835,7 @@ Rules:
 A run that touches either shell proves they still match, and reports the result:
 
 ```bash
-DST="$code_root_dir/Code2/C#/BloogBot_net9"
+DST="$code_root_dir/dev/cs/BloogBot_net9"
 W="$DST/BloogBot.UI.Wpf/MainWindow.xaml"
 A="$DST/BloogBot.UI.Avalonia/MainWindow.axaml"
 
@@ -996,7 +996,7 @@ so in the summary, and stop. **Do not invent a workaround that changes behavior.
 Compiling in **all four configurations** is the acceptance bar for a run:
 
 ```powershell
-cd "$env:code_root_dir/Code2/C#/BloogBot_net9"
+cd "$env:code_root_dir/dev/cs/BloogBot_net9"
 dotnet build BloogBot_net9.sln -c Debug
 dotnet build BloogBot_net9.sln -c Debug -p:Ui=Avalonia
 dotnet build BloogBot_net9.sln -c Debug -p:UseCustomChanges=false
@@ -1004,7 +1004,7 @@ dotnet build BloogBot_net9.sln -c Debug -p:Ui=Avalonia -p:UseCustomChanges=false
 ```
 
 ```bash
-cd "$code_root_dir/Code2/C#/BloogBot_net9"
+cd "$code_root_dir/dev/cs/BloogBot_net9"
 dotnet build BloogBot_net9.sln -c Debug
 dotnet build BloogBot_net9.sln -c Debug -p:Ui=Avalonia
 dotnet build BloogBot_net9.sln -c Debug -p:UseCustomChanges=false
@@ -1054,7 +1054,7 @@ Compare the requested scope against the original and report:
    point whose signature does not match `component_entry_point_fn`, a changed `Navigation` or
    `FastCall` source file.
 10. A NuGet package carried across that nothing references, or a `packages.config` remnant.
-11. Anything written into the source tree at `Code2/C#/BloogBot`.
+11. Anything written into the source tree at `dev/cs/BloogBot`.
 12. Build errors in the reviewed area.
 
 Output: scope reviewed, matching parts, missing parts, behavior differences, suggested next edits.

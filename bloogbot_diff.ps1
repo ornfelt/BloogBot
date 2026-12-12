@@ -31,7 +31,7 @@ $Mode = "CurrentVsPreFork"
 #   pre-fork commit.
 $UseAuthorHeuristic = $true
 
-$RepoA = Join-Path $env:code_root_dir "Code2/C#/BloogBot"
+$RepoA = Join-Path $env:code_root_dir "dev/cs/BloogBot"
 $RepoB = Join-Path $env:USERPROFILE "Downloads/BloogBot"
 
 $OriginalRepoUrl = "https://github.com/DrewKestell/BloogBot.git"

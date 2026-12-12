@@ -1,7 +1,7 @@
 ﻿# BloogBot in .net 9
 
 This directory is the **.NET 9 port of BloogBot**: the same files, namespaces, types, members and
-behavior as the .NET Framework 4.8 tree at `Code2/C#/BloogBot`, the same `botSettings.json` /
+behavior as the .NET Framework 4.8 tree at `dev/cs/BloogBot`, the same `botSettings.json` /
 `bootstrapperSettings.json`, the same SQLite / T-SQL schemas and the same injected-bot workflow.
 An existing BloogBot install can be pointed at this build and behave identically.
 
@@ -13,7 +13,7 @@ Two things are deliberately not a straight copy:
 2. **The native loader** - `Loader/dllmain.cpp` hosts the runtime through `nethost` / `hostfxr`
    instead of the .NET Framework-only `ICLRRuntimeHost`.
 
-Everything else is a replica. The source tree at `Code2/C#/BloogBot` stays on .NET Framework, stays
+Everything else is a replica. The source tree at `dev/cs/BloogBot` stays on .NET Framework, stays
 the reference for every later port run, and keeps receiving upstream syncs from
 `DrewKestell/BloogBot`; those are carried across into this tree by the `bloogbot-net9-port` skill.
 `PORT_STATUS.md` records where the port stands.
@@ -40,7 +40,7 @@ BloogBot injects into are 32-bit. Every managed project writes to `Bot\` in Debu
 ## Building
 
 ```powershell
-cd $env:code_root_dir/Code2/C#/BloogBot_net9
+cd $env:code_root_dir/dev/cs/BloogBot_net9
 dotnet build BloogBot_net9.sln -c Debug
 dotnet build BloogBot_net9.sln -c Debug -p:Ui=Avalonia
 dotnet build BloogBot_net9.sln -c Debug -p:UseCustomChanges=false

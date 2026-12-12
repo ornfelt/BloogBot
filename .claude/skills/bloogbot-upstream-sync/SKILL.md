@@ -7,7 +7,7 @@ argument-hint: "[empty means the next unprocessed commit, or: setup, status, fet
 
 # Sync upstream BloogBot commits into the fork
 
-`Code2/C#/BloogBot` is a fork of `DrewKestell/BloogBot`. It carries a large set of local gameplay
+`dev/cs/BloogBot` is a fork of `DrewKestell/BloogBot`. It carries a large set of local gameplay
 customizations on top of the shared history - a rewritten grind loop, battleground and arena queue
 states, wander-node navigation, corpse-retrieval changes and a pile of waypoint blacklists. Upstream
 keeps moving; this skill walks upstream's history forward from the fork point, **one commit at a
@@ -184,7 +184,7 @@ and step 7. Every "both configurations", "both builds" and "the off-build" in th
 the default (Wpf, on):
 
 ```powershell
-$repo = "$env:code_root_dir\Code2\C#\BloogBot"
+$repo = "$env:code_root_dir\dev\cs\BloogBot"
 $sln  = "$repo\BloogBot_net9.sln"
 dotnet build $sln -c Debug -p:Ui=Avalonia -p:UseCustomChanges=false -nologo -v:m; Write-Output "avalonia off exit=$LASTEXITCODE"
 dotnet build $sln -c Debug -p:UseCustomChanges=false -nologo -v:m;               Write-Output "wpf off exit=$LASTEXITCODE"
@@ -201,7 +201,7 @@ dotnet build $sln -c Debug -nologo -v:m;                                        
   Evaluation only, it builds nothing (`-getProperty` refuses a `.sln`, hence the loop):
 
   ```powershell
-  cd "$env:code_root_dir\Code2\C#\BloogBot"
+  cd "$env:code_root_dir\dev\cs\BloogBot"
   $projs = dotnet sln BloogBot_net9.sln list | Select-String '\.csproj$' | ForEach-Object { $_.Line.Trim() }
   foreach ($p in $projs) {
     $on  = dotnet msbuild $p -nologo -p:Configuration=Debug -getProperty:DefineConstants
@@ -320,7 +320,7 @@ behind.
 
 Target - the fork this skill writes to, remote `origin` = `https://github.com/ornfelt/BloogBot`:
 
-`$code_root_dir/Code2/C#/BloogBot` (PowerShell: `$env:code_root_dir\Code2\C#\BloogBot`)
+`$code_root_dir/dev/cs/BloogBot` (PowerShell: `$env:code_root_dir\dev\cs\BloogBot`)
 
 `code_root_dir` is an environment variable. Note the `C#` path segment: in PowerShell the `#` must
 be inside a quoted string or the rest of the line becomes a comment.
@@ -332,7 +332,7 @@ in the fork). `upstream/main` is a remote-tracking ref - fetching moves it, noth
 no run ever checks it out, merges it into `main` (except "Clearing it" below) or writes to it.
 
 ```bash
-FORK="$code_root_dir/Code2/C#/BloogBot"
+FORK="$code_root_dir/dev/cs/BloogBot"
 UPSTREAM_URL="https://github.com/DrewKestell/BloogBot"
 ```
 
@@ -355,7 +355,7 @@ it.** That is what makes recent upstream commits visible; the ledger and `upstre
 then compared against a current `upstream/main`.
 
 ```bash
-FORK="$code_root_dir/Code2/C#/BloogBot"
+FORK="$code_root_dir/dev/cs/BloogBot"
 UPSTREAM_URL="https://github.com/DrewKestell/BloogBot"
 
 # add the remote when it is missing
@@ -392,7 +392,7 @@ git -C "$FORK" log -1 --format='%h %cs %s' upstream/main
 
 ## Scope guard
 
-- Write only inside `$code_root_dir/Code2/C#/BloogBot`.
+- Write only inside `$code_root_dir/dev/cs/BloogBot`.
 - **Upstream is read-only.** The `upstream` remote is only ever fetched from (see "Fetching"):
   never push to it, never check out `upstream/main` or an upstream sha, never pull or rebase onto
   it. Reading it is `git log`, `git show`, `git diff`, `git cat-file`, `git ls-tree`, `git rev-list`
@@ -699,7 +699,7 @@ A bare `mirror` or `no-mirror` with no commit id means the newest row whose `Not
 **Before anything else**, check these things, then do "Fetching":
 
 ```bash
-FORK="$code_root_dir/Code2/C#/BloogBot"
+FORK="$code_root_dir/dev/cs/BloogBot"
 cat "$FORK/UPSTREAM_SYNC.md" 2>/dev/null || echo "NO LEDGER - setup mode"
 cat "$FORK/upstream_info.txt" 2>/dev/null
 git -C "$FORK" rev-parse --abbrev-ref HEAD      # must be main (or net9-port - see "Running on the net9-port branch")
@@ -727,7 +727,7 @@ Runs once, before any upstream commit is touched.
 ### 1. Get onto main and confirm the fork point
 
 ```bash
-FORK="$code_root_dir/Code2/C#/BloogBot"
+FORK="$code_root_dir/dev/cs/BloogBot"
 
 git -C "$FORK" status --short                  # must be clean
 git -C "$FORK" checkout main
@@ -782,7 +782,7 @@ Both must compile. This is the point of the whole phase.
 
 ```powershell
 $msbuild = "C:\Program Files\Microsoft Visual Studio\18\Community\MSBuild\Current\Bin\MSBuild.exe"
-$repo = "$env:code_root_dir\Code2\C#\BloogBot"
+$repo = "$env:code_root_dir\dev\cs\BloogBot"
 
 & $msbuild "$repo\BloogBot.sln" -p:Configuration=Debug -p:Platform=x86 -v:m -nologo -m
 Write-Output "exit=$LASTEXITCODE"
@@ -997,7 +997,7 @@ Recompute the high-water mark, `Remaining` and `upstream_info.txt` from the rows
 ### 1. Orient
 
 ```bash
-FORK="$code_root_dir/Code2/C#/BloogBot"
+FORK="$code_root_dir/dev/cs/BloogBot"
 
 cat "$FORK/UPSTREAM_SYNC.md"                       # the cheap answer first
 # then "Fetching": remote add if missing, git fetch upstream
@@ -1294,7 +1294,7 @@ Do not raise the same question again on a later run.
 
 ```powershell
 $msbuild = "C:\Program Files\Microsoft Visual Studio\18\Community\MSBuild\Current\Bin\MSBuild.exe"
-$repo = "$env:code_root_dir\Code2\C#\BloogBot"
+$repo = "$env:code_root_dir\dev\cs\BloogBot"
 
 & $msbuild "$repo\BloogBot.sln" -p:Configuration=Debug -p:Platform=x86 -p:UseCustomChanges=false -v:m -nologo -m
 Write-Output "off exit=$LASTEXITCODE"

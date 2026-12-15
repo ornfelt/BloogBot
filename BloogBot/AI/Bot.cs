@@ -182,6 +182,7 @@ namespace BloogBot.AI
             }
             botStates.Push(new GrindState(botStates, container));
             currentState = botStates.Peek().GetType();
+            lastLoggedState = currentState;
             currentStateStartTime = Environment.TickCount;
             currentPosition = player.Position;
             currentPositionStartTime = Environment.TickCount;
@@ -761,7 +762,7 @@ namespace BloogBot.AI
 #if USE_CUSTOM_CHANGES
                         var HasBeenForcedToTeleport = false;
                         // if the player has been stuck in combat for more than 3 minutes
-                        if (Environment.TickCount - currentStateStartTime > 180000 && currentState.IsSubclassOf(typeof(CombatStateBase)))
+                        if (currentState != null && Environment.TickCount - currentStateStartTime > 180000 && currentState.IsSubclassOf(typeof(CombatStateBase)))
                         {
                             // Blacklist current target
                             var target = player.Target;
@@ -779,7 +780,7 @@ namespace BloogBot.AI
 
                         // if the player has been stuck in the same state for more than 5 minutes
 #if USE_CUSTOM_CHANGES
-                        if ((Environment.TickCount - currentStateStartTime > 300000 && currentState != typeof(TravelState) && container.BotSettings.UseStuckInStateKillswitch) || player.WpStuckCount > 200)
+                        if ((currentState != null && Environment.TickCount - currentStateStartTime > 300000 && currentState != typeof(TravelState) && container.BotSettings.UseStuckInStateKillswitch) || player.WpStuckCount > 200)
                         {
                             HandleBotStuck(container, player, true);
                         }

@@ -68,13 +68,12 @@ namespace BloogBot.AI
             var player = ObjectManager.Player;
             var botFriendName = player.BotFriend;
             var botFriend = ObjectManager.Units.Where(u => u.Name == botFriendName).FirstOrDefault();
+            var aggressorGuids = ObjectManager.Aggressors.Select(a => a.Guid).ToList();
             var potentialThreats = ObjectManager.Units
                 .Where(u =>
                     (botFriend != null && u.Name != botFriendName && u.TargetGuid == botFriend.Guid 
                     && u.Guid != botFriend.Guid) || // Required to help npcbots
-                    u.TargetGuid == player.Guid ||
-                    u.TargetGuid == ObjectManager.Pet?.Guid &&
-                    !Probe.BlacklistedMobIds.Contains(u.Guid));
+                    aggressorGuids.Contains(u.Guid));
 
             if (potentialThreats.Any())
                 return potentialThreats.First();
@@ -83,6 +82,8 @@ namespace BloogBot.AI
             potentialThreats = ObjectManager.Units
                 .Where(u =>
                     u.CreatureType == CreatureType.Totem &&
+                    u.Health > 0 &&
+                    !u.NotAttackable &&
                     u.Position.DistanceTo(player.Position) <= 20 &&
                     u.UnitReaction == UnitReaction.Hostile);
 
@@ -92,6 +93,8 @@ namespace BloogBot.AI
             // find stoneclaw totems? for some reason the above will not find these.
             potentialThreats = ObjectManager.Units
                 .Where(u =>
+                    u.Health > 0 &&
+                    !u.NotAttackable &&
                     u.Position.DistanceTo(player.Position) < 10 &&
                     Convert.ToBoolean(ObjectManager.Units.FirstOrDefault(ou => ou.Guid == u.TargetGuid)?.Name?.Contains("Stoneclaw Totem")) &&
                     u.IsInCombat);
@@ -153,7 +156,7 @@ namespace BloogBot.AI
 
             // Make sure this threat is not a dead summoned unit.
             var checkThreat = ObjectManager.Units.FirstOrDefault(u => u.Guid == threat?.Guid);
-            if (threat != null && checkThreat != null && checkThreat.Health != 0 && !checkThreat.TappedByOther)
+            if (threat != null && checkThreat != null && checkThreat.Health != 0 && !checkThreat.TappedByOther && !checkThreat.NotAttackable)
             {
                 return checkThreat;
             }
@@ -188,8 +191,8 @@ namespace BloogBot.AI
                 .Where(u => u.Level <= player?.Level + BotSettings.LevelRangeMax && u.Level >= player?.Level - BotSettings.LevelRangeMin)
                 // exclude certain factions known to cause targeting issues (like neutral, non attackable NPCs in town)
                 .Where(u => u.FactionId != 71 && u.FactionId != 85 && u.FactionId != 474 && u.FactionId != 475 && u.FactionId != 1475)
-                // exclude units with the UNIT_FLAG_NON_ATTACKABLE flag
-                .Where(u => u.UnitFlags != UnitFlags.UNIT_FLAG_NON_ATTACKABLE)
+                // exclude non-attackable and non-selectable units
+                .Where(u => !u.NotAttackable)
                 // apply bot profile specific targeting criteria
                 .Where(u => targetingCriteria(u))
                 .ToList();

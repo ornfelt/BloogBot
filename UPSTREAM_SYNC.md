@@ -2,11 +2,13 @@
 
 Upstream: <https://github.com/DrewKestell/BloogBot> branch `main`, wired into this repo as the
 `upstream` remote and fetched at the start of every run (read as `upstream/main`). The former
-`upstream-local` path remote into a `~/Downloads/BloogBot` clone is gone (2026-11-20).
+`upstream-local` path remote into a `~/Downloads/BloogBot` clone is obsolete since 2026-11-20 and
+never fetched; it is still configured (checked 2026-12-15) - `git remote remove upstream-local`
+tidies it up.
 Fork point: `1d0057c` - Merge branch 'main' of github.com:DrewKestell/BloogBot into main
-High-water mark: `84f38dc` (every commit up to and including this one is decided)
-Upstream HEAD when last checked: `84f38dc` `MainViewModel: check player.IsValid in chat and command callbacks` (2026-12-15)
-Remaining after the high-water mark: `0`
+High-water mark: `316296c` (every commit up to and including this one is decided)
+Upstream HEAD when last checked: `ba112e2` `LoginState: wait for valid player object before completing login` (2026-12-15)
+Remaining after the high-water mark: `1`
 Local customizations: guarded by `USE_CUSTOM_CHANGES`, defined in `BloogBot/BloogBot.csproj`,
 `FrostMageBot/FrostMageBot.csproj` and `Loader/Loader.vcxproj`. `ArmsWarriorBot` and
 `ShadowPriestBot` had their toggles removed after `569d3cb` left them with no guards.
@@ -148,6 +150,9 @@ fork fix); their Date is the fork commit's and Origin and Handling are `-`.
 | - | (mirror) `aa5c763` | 2026-12-15 | - | Mirror `ca17292` fix into the USE_CUSTOM_CHANGES branch | applied | - | - | Not an upstream commit. `RetrieveCorpseState.cs`: the `#if` prologue's ungated `!InGhostForm` pop removed (-5), so upstream's `IsAlive`-gated exit right after it applies in both configurations. `Bot.cs` (+4): `StartInternal`'s new revival unwind clears `player.ForcedWpPath` under `#if USE_CUSTOM_CHANGES`, as the `#if` revival pop in `MoveToCorpseState` used to before the unwind started running ahead of it. Both builds green (off/on exit 0). |
 | 92 | `3fbdc87` | 2026-12-14 | upstream | Bot: clear Wait timers when stopping or resetting state stack | applied | as-is | - | Clean cherry-pick, no conflicts (fork `d9ee3c9`); `BloogBot/AI/Bot.cs` auto-merged. One file, +4/-0: `Stop()` and `PopStackToBaseState()` call `Wait.RemoveAll()`, so `Wait.For` delays keyed by a state that was just discarded do not fire early when the state comes back. Both sites are **shared code**; `Bot.cs` is upstream `3fbdc87` plus insertions only (+447/-0). **mirror n/a: shared code** - every full stack reset in the `#if` branches (repair, inventory, death, stuck handling) goes through `PopStackToBaseState()` or `Stop()` and gets it; `HandleBotStuck`'s pop-and-push of a fresh `GrindState` replaces only the top state, and upstream clears no timers in its own equivalents either (the disconnect handler's `botStates.Clear()` included). Both builds green (off/on exit 0). |
 | 93 | `84f38dc` | 2026-12-14 | upstream | MainViewModel: check player.IsValid in chat and command callbacks | adapted | as-is | `BloogBot/UI/MainViewModel.cs` | One conflict (fork `f4f83b5`). Upstream adds `player.IsValid` to the two background callbacks that read `ObjectManager.Player` - `OnChatMessageCallback` (merged on its own) and the Discord command-handler loop - so neither touches the player while it is invalidated during loading screens or logout. The loop's line was the fork's unguarded `.NET 9` fix (`player != null && ObjectManager.IsLoggedIn`, see 'Fork changes since the rejoin'), which guards the same window; kept both as `player != null && ObjectManager.IsLoggedIn && player.IsValid` - the static-address check first, since `IsValid` reads the object itself - and extended the fork's comment by a line. Nothing of upstream's change was dropped. `BloogBot/UI/MainViewModel.cs` carries no guard; vs upstream `84f38dc` it differs only on that line and its comment (+7/-1, the same one-line replacement as before). **mirror n/a: no guarded file touched.** Both builds green (off/on exit 0). Last pending row: the high-water mark is `upstream/main` again. |
+| 94 | `316296c` | 2026-12-14 | upstream | Bot: refresh player on main thread before starting and ticking | adapted | needed | `BloogBot/AI/Bot.cs` | Landed in two commits: the pick `05bcb90`, then the mirror `85e9410`. One file, +50/-8: `Start`, `Travel`, `StartPowerlevel` and `StartGathering` call `ObjectManager.RefreshPlayer()` first in their main-thread setup and `Stop()` and return when it fails, then skip starting the loop when `!running`; `Travel`'s closest-waypoint lookup moves into that main-thread block; both tick loops refresh before reading `ObjectManager.Player` and skip the tick when the refresh fails. All of it is **shared code** except `StartInternal`'s tick read, which in the fork sits in the `#else` branch - the one conflict: upstream's refresh met the `#if` branch's `HasItemsToEquip` block on the same lines; upstream's refresh went into the `#else` branch verbatim. `Start`'s refresh comes ahead of the `#if` `ResetValues` call, so the custom start path gets it too. The off-configuration of `Bot.cs` equals upstream `316296c` apart from the guards' blank lines; `Bot.cs` is upstream `316296c` plus insertions only (+452/-0 after the mirror). The pick commit carries upstream's message only (the resolution is recorded here; no amend). **mirrored** (`85e9410`): the `#if` tick reads `ObjectManager.Player` at its top, ahead of the LoginState handling, and used it unrefreshed for its delays, BG-end and map-change checks (`ResetValues` reads `Position`) - the stale-pointer read upstream corrected. It now refreshes first and a failed refresh reads as null, which the fork's null-tolerant block (`868ff82`) skips as while logged out, so the LoginState handling is still reached; after that handling the `#if` branch returns on null, where upstream returns on a failed refresh. Behaviour for the custom build: a tick during a loading screen or pointer change skips instead of running the fork's delay / BG / map-change checks against an invalidated player; a `Wait.For` delay whose first poll fell in that window now starts once the player is valid again. Guard count unchanged (`Bot.cs` 24). Both builds green after the pick and after the mirror (off/on exit 0, 0 errors; the same 108 pre-existing warnings - MSB3277, CS0169, CS0219, CS0414 - in both). |
+| - | (mirror) `85e9410` | 2026-12-15 | - | Mirror `316296c` fix into the USE_CUSTOM_CHANGES branch | applied | - | - | Not an upstream commit. `BloogBot/AI/Bot.cs` (+6/-1), `StartInternal`'s `#if` branches only: the top-of-tick read is `ObjectManager.RefreshPlayer() ? ObjectManager.Player : null` (plus a two-line comment), and the `#if` block after the LoginState handling starts with `if (player == null) return;`. The off-configuration is unchanged. Both builds green (off/on exit 0). |
+| 95 | `ba112e2` | 2026-12-14 | upstream | LoginState: wait for valid player object before completing login | pending | - | - | - |
 
 ## Special handling
 
@@ -201,6 +206,11 @@ entries say what was decided and where it is written down.
   on the run's own call: the `#if` `RetrieveCorpseState` prologue lost its ungated ghost-form pop
   (upstream's `IsAlive`-gated one follows it), and `StartInternal`'s new revival unwind clears
   `ForcedWpPath` under `#if`, keeping what the bypassed `MoveToCorpseState` pop did.
+- `#94 316296c` Bot: refresh player on main thread before starting and ticking - upstream's tick
+  refresh went into `StartInternal`'s `#else` branch; then `85e9410` on the run's own call
+  (clear-cut: the `#if` branch reads the same `ObjectManager.Player` at the top of the same tick):
+  the `#if` read refreshes first and a failed refresh reads as null, and the `#if` branch returns on
+  null after the LoginState handling, where upstream returns on a failed refresh.
 
 ## Flagged for upstream
 
@@ -241,7 +251,7 @@ git grep -c USE_CUSTOM_CHANGES -- '*.cs' '*.cpp' '*.h' | awk -F: '{s+=$2;n++} EN
 
 | File | Regions | What is guarded |
 | --- | --- | --- |
-| `BloogBot/AI/Bot.cs` | 24 | `ForcedWpPath` reset in the revival unwind (row 91), `ResetValues`, BG/map-change/short-delay gating at the top of the main loop, level-up handling (`HandleLevelUp`, item/spell/talent grants, optional SMTP mail), stuck-in-combat force-teleport, both killswitches rerouted to `HandleBotStuck`, death handling, BG-aware corpse states, repair/inventory block, `Task.Delay(100)` vs `25`, `HandleBotStuck`/`ForceTeleport`/`IsPlayerInBg`/`IsBgFinished`, second `LogToFile` overload, `onLoginComplete` body (`ResetValues` vs upstream's inline init, mirror `ced1206`) |
+| `BloogBot/AI/Bot.cs` | 24 | `ForcedWpPath` reset in the revival unwind (row 91), `ResetValues`, BG/map-change/short-delay gating at the top of the main loop (on a refreshed player, row 94), level-up handling (`HandleLevelUp`, item/spell/talent grants, optional SMTP mail), stuck-in-combat force-teleport, both killswitches rerouted to `HandleBotStuck`, death handling, BG-aware corpse states, repair/inventory block, `Task.Delay(100)` vs `25`, `HandleBotStuck`/`ForceTeleport`/`IsPlayerInBg`/`IsBgFinished`, second `LogToFile` overload, `onLoginComplete` body (`ResetValues` vs upstream's inline init, mirror `ced1206`) |
 | `BloogBot/AI/SharedStates/GrindState.cs` | 6 | Whole wander-node/waypoint-blacklist/forced-wp-path body (`HandleWpSelection` and helpers), Z-delta target gate, non-readonly `player` plus `isInBg`/`playerLevel`, fork-side missing-hotspot message in `WarnNoHotspot` (`0592173`, after the rejoin) |
 | `BloogBot/AI/SharedStates/CombatStateBase.cs` | 8 | `DeathsAtWp` link-teleport, `loopTimer`/`lastTargetHealth` unstick loop, npcbot-friend and dead-player bail-out; upstream `57857d2`'s `StuckHelper` field, construction and chase-branch call kept upstream-only (`#if !USE_CUSTOM_CHANGES`, three regions) |
 | `BloogBot/Game/Position.cs` | 5 | 8-arg `[JsonConstructor]` (negated region keeps upstream's 3-arg one), `ID`/`Zone`/`MinLevel`/`MaxLevel`/`Links`, `ToStringFull`, `ZoneIdNameDict`, `GetZoneName` |
@@ -305,7 +315,7 @@ Deliberately not guarded, per the skill's do-not-guard list:
 The `migrate-to-net9` work merged in `0df33fa` (fork commits `ee6b3be`..`1181793`, 2026-09-23) fixed bugs
 in this tree directly, mostly **unguarded and in upstream's own code**, so they reach both configurations
 on purpose. That means the off-configuration is no longer upstream verbatim in these files, and
-`git diff upstream-local/main main` is no longer insertions-only there. A later upstream commit that
+`git diff upstream/main main` is no longer insertions-only there. A later upstream commit that
 touches one of them may conflict with these fixes rather than with a guard - hand-merge it and keep
 the fork's fix unless upstream fixed the same thing:
 

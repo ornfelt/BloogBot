@@ -6,9 +6,9 @@ Upstream: <https://github.com/DrewKestell/BloogBot> branch `main`, wired into th
 never fetched; it is still configured (checked 2026-12-15) - `git remote remove upstream-local`
 tidies it up.
 Fork point: `1d0057c` - Merge branch 'main' of github.com:DrewKestell/BloogBot into main
-High-water mark: `316296c` (every commit up to and including this one is decided)
+High-water mark: `ba112e2` (every commit up to and including this one is decided)
 Upstream HEAD when last checked: `ba112e2` `LoginState: wait for valid player object before completing login` (2026-12-15)
-Remaining after the high-water mark: `1`
+Remaining after the high-water mark: `0`
 Local customizations: guarded by `USE_CUSTOM_CHANGES`, defined in `BloogBot/BloogBot.csproj`,
 `FrostMageBot/FrostMageBot.csproj` and `Loader/Loader.vcxproj`. `ArmsWarriorBot` and
 `ShadowPriestBot` had their toggles removed after `569d3cb` left them with no guards.
@@ -152,7 +152,7 @@ fork fix); their Date is the fork commit's and Origin and Handling are `-`.
 | 93 | `84f38dc` | 2026-12-14 | upstream | MainViewModel: check player.IsValid in chat and command callbacks | adapted | as-is | `BloogBot/UI/MainViewModel.cs` | One conflict (fork `f4f83b5`). Upstream adds `player.IsValid` to the two background callbacks that read `ObjectManager.Player` - `OnChatMessageCallback` (merged on its own) and the Discord command-handler loop - so neither touches the player while it is invalidated during loading screens or logout. The loop's line was the fork's unguarded `.NET 9` fix (`player != null && ObjectManager.IsLoggedIn`, see 'Fork changes since the rejoin'), which guards the same window; kept both as `player != null && ObjectManager.IsLoggedIn && player.IsValid` - the static-address check first, since `IsValid` reads the object itself - and extended the fork's comment by a line. Nothing of upstream's change was dropped. `BloogBot/UI/MainViewModel.cs` carries no guard; vs upstream `84f38dc` it differs only on that line and its comment (+7/-1, the same one-line replacement as before). **mirror n/a: no guarded file touched.** Both builds green (off/on exit 0). Last pending row: the high-water mark is `upstream/main` again. |
 | 94 | `316296c` | 2026-12-14 | upstream | Bot: refresh player on main thread before starting and ticking | adapted | needed | `BloogBot/AI/Bot.cs` | Landed in two commits: the pick `05bcb90`, then the mirror `85e9410`. One file, +50/-8: `Start`, `Travel`, `StartPowerlevel` and `StartGathering` call `ObjectManager.RefreshPlayer()` first in their main-thread setup and `Stop()` and return when it fails, then skip starting the loop when `!running`; `Travel`'s closest-waypoint lookup moves into that main-thread block; both tick loops refresh before reading `ObjectManager.Player` and skip the tick when the refresh fails. All of it is **shared code** except `StartInternal`'s tick read, which in the fork sits in the `#else` branch - the one conflict: upstream's refresh met the `#if` branch's `HasItemsToEquip` block on the same lines; upstream's refresh went into the `#else` branch verbatim. `Start`'s refresh comes ahead of the `#if` `ResetValues` call, so the custom start path gets it too. The off-configuration of `Bot.cs` equals upstream `316296c` apart from the guards' blank lines; `Bot.cs` is upstream `316296c` plus insertions only (+452/-0 after the mirror). The pick commit carries upstream's message only (the resolution is recorded here; no amend). **mirrored** (`85e9410`): the `#if` tick reads `ObjectManager.Player` at its top, ahead of the LoginState handling, and used it unrefreshed for its delays, BG-end and map-change checks (`ResetValues` reads `Position`) - the stale-pointer read upstream corrected. It now refreshes first and a failed refresh reads as null, which the fork's null-tolerant block (`868ff82`) skips as while logged out, so the LoginState handling is still reached; after that handling the `#if` branch returns on null, where upstream returns on a failed refresh. Behaviour for the custom build: a tick during a loading screen or pointer change skips instead of running the fork's delay / BG / map-change checks against an invalidated player; a `Wait.For` delay whose first poll fell in that window now starts once the player is valid again. Guard count unchanged (`Bot.cs` 24). Both builds green after the pick and after the mirror (off/on exit 0, 0 errors; the same 108 pre-existing warnings - MSB3277, CS0169, CS0219, CS0414 - in both). |
 | - | (mirror) `85e9410` | 2026-12-15 | - | Mirror `316296c` fix into the USE_CUSTOM_CHANGES branch | applied | - | - | Not an upstream commit. `BloogBot/AI/Bot.cs` (+6/-1), `StartInternal`'s `#if` branches only: the top-of-tick read is `ObjectManager.RefreshPlayer() ? ObjectManager.Player : null` (plus a two-line comment), and the `#if` block after the LoginState handling starts with `if (player == null) return;`. The off-configuration is unchanged. Both builds green (off/on exit 0). |
-| 95 | `ba112e2` | 2026-12-14 | upstream | LoginState: wait for valid player object before completing login | pending | - | - | - |
+| 95 | `ba112e2` | 2026-12-14 | upstream | LoginState: wait for valid player object before completing login | applied | as-is | - | Clean cherry-pick, no conflicts (fork `3e033a1`). One file, +6/-0: both places where `LoginState` finds the client in-world - the already-logged-in check at the top of `Update` and the `ENTERING_WORLD` branch - now return and retry on the next tick unless `ObjectManager.RefreshPlayer()` succeeds, before popping the state and calling `onLoginComplete`. `LoginState.cs` carries no guard and was upstream's text before the pick, so it is upstream `ba112e2` verbatim; the fork's `#if` `onLoginComplete` body (`ResetValues`, which reads `ObjectManager.Player`) gets the same valid player as upstream's. **mirror n/a: no guarded file touched.** Both builds green (off/on exit 0, 0 errors, the same 108 pre-existing warnings). Last pending row: the high-water mark is `upstream/main` again. |
 
 ## Special handling
 
@@ -338,10 +338,11 @@ None.
 
 ## Notes carried forward
 
-- **Caught up again on 2026-12-15 (rows 72-93, `9bba46a`..`84f38dc`); histories not rejoined yet.** The run was
-  unattended, so the rejoin merge from 'Clearing it' was only offered, not made. Before it:
-  `rev-list --left-right --count upstream/main...main` is **22 behind / 458 ahead**, and
-  `diff --stat upstream/main main` is 63 files, **+5550/-75** - the same 75 deletions as at the second
+- **Caught up again on 2026-12-15 (rows 72-95, `9bba46a`..`ba112e2`); histories not rejoined yet.** The runs were
+  unattended, so the rejoin merge from 'Clearing it' was only offered, not made (after row 93, and
+  again after row 95). Before it, counting the ledger commit that records row 95:
+  `rev-list --left-right --count upstream/main...main` is **24 behind / 464 ahead**, and
+  `diff --stat upstream/main main` is 63 files, **+5573/-75** before that ledger commit - the same 75 deletions as at the second
   rejoin (row 93's `MainViewModel.cs` line still replaces one upstream line, as before). Pending the
   user's yes; then merge with `--no-commit --no-ff` and prove the tree unchanged as before. Row 86's
   pick `6f6f5ea` does not build on its own (fixed by `2c057ea`); bisecting across it needs `2c057ea`.

@@ -11,9 +11,7 @@ namespace BloogBot.AI.SharedStates
 {
     public class StuckState : IBotState
     {
-#if !USE_CUSTOM_CHANGES
         const int StuckTimeoutMs = 5000;
-#endif
 
         static readonly Random random = new Random();
 
@@ -22,9 +20,7 @@ namespace BloogBot.AI.SharedStates
         readonly IDependencyContainer container;
         readonly LocalPlayer player;
         readonly Position startingPosition;
-#if !USE_CUSTOM_CHANGES
         readonly int startTime = Environment.TickCount;
-#endif
 
         State state = State.Stuck;
 
@@ -45,7 +41,8 @@ namespace BloogBot.AI.SharedStates
             var wpDistance = currWp == null ? 100 : player.Position.DistanceTo(currWp);
 
             if (player.Position.DistanceTo(startingPosition) > posDistance || player.IsInCombat 
-                || wpDistance < 3)
+                || wpDistance < 3
+                || Environment.TickCount - startTime > StuckTimeoutMs)
 #else
             if (player.Position.DistanceTo(startingPosition) > 3 ||
                 Environment.TickCount - startTime > StuckTimeoutMs)

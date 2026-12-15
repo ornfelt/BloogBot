@@ -1,7 +1,4 @@
 using BloogBot.Game;
-#if USE_CUSTOM_CHANGES
-using BloogBot.Game.Enums;
-#endif
 using BloogBot.Game.Objects;
 using System;
 using System.Collections.Generic;
@@ -18,9 +15,6 @@ namespace BloogBot.AI.SharedStates
         readonly LocalPlayer player;
         readonly StuckHelper stuckHelper;
 
-#if USE_CUSTOM_CHANGES
-        bool walkingOnWater;
-#endif
         int stuckCount;
 
         bool initialized;
@@ -99,22 +93,7 @@ namespace BloogBot.AI.SharedStates
                     nextWaypoint = path[1];
                 }
 
-                if (player.Position.Z - nextWaypoint.Z > 5)
-                    walkingOnWater = true;
-
-                if (walkingOnWater)
-                {
-                    if (!player.IsMoving)
-                        player.StartMovement(ControlBits.Front);
-
-                    if (player.Position.Z - nextWaypoint.Z < .05)
-                    {
-                        walkingOnWater = false;
-                        player.StopMovement(ControlBits.Front);
-                    }
-                }
-                else
-                    player.MoveToward(nextWaypoint);
+                player.MoveToward(nextWaypoint);
             }
 
             // Force teleport to corpse pos

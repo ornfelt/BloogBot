@@ -39,11 +39,6 @@ namespace BloogBot.AI.SharedStates
         {
 #if USE_CUSTOM_CHANGES
             player.WpStuckCount = 0; // Reset WpStuckCount
-            if (!player.InGhostForm)
-            {
-                botStates.Pop();
-                return;
-            }
 #endif
             if (!player.InGhostForm)
             {

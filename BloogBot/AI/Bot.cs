@@ -657,6 +657,10 @@ namespace BloogBot.AI
                         if (retrievingCorpse && player.IsAlive)
                         {
                             player.StopAllMovement();
+#if USE_CUSTOM_CHANGES
+                            // MoveToCorpseState's own revival pop cleared this; this unwind runs first now.
+                            player.ForcedWpPath = new List<int>();
+#endif
                             PopStackToBaseState();
                             container.DisableTeleportChecker = false;
                             teleportCheckPosition = player.Position;

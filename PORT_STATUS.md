@@ -201,7 +201,7 @@ what the skill's Orient pipeline compares against.
 Every row here has a matching `POTENTIAL BUG FOUND` comment in the port, and the line column is
 the port's line. Cross-check with
 `grep -rn 'POTENTIAL BUG FOUND' . --include='*.cs' --include='*.xaml' --include='*.axaml' --include='*.cpp'`;
-the eleven tags map onto these ten rows, `DependencyContainer.cs` contributing two tags to
+the ten tags map onto these nine rows, `DependencyContainer.cs` contributing two tags to
 its `FindClosestTarget` row because both `#if USE_CUSTOM_CHANGES` branches carry one.
 
 | File (port) | Line | What looks wrong | Original |
@@ -210,7 +210,6 @@ its `FindClosestTarget` row because both `#if USE_CUSTOM_CHANGES` branches carry
 | `BloogBot/Game/Objects/WoWObject.cs` | 228 | `ptr == null` on an `IntPtr` is always false (compiler-confirmed, CS0472), so the `USE_CUSTOM_CHANGES` branch is dead; taken, it would `ReadString` through a null pointer | `BloogBot/Game/Objects/WoWObject.cs:227` |
 | `BloogBot/Game/WowDb.cs` | 42 | `GetLocalizedRow` returns a 4 KiB `AllocHGlobal` block nobody frees, leaking per Spells.db lookup; its `result` is never checked, so a failed call returns uninitialized memory | `BloogBot/Game/WowDb.cs:40` |
 | `BloogBot/Repository.cs` | 109 | `AddHotspot` computes `encodedZone` / `encodedDescription` / `encodedFaction` and then passes the raw values on, so an apostrophe in any of the three produces malformed SQL; `AddNpc` does pass its encoded values | `BloogBot/Repository.cs:103-108` |
-| `BloogBot/AI/DependencyContainer.cs` | 77 | `FindThreat`: `&&` binds tighter than `||`, so the blacklist check guards only the pet-target clause - a blacklisted mob targeting the player is still returned as a threat (the `#if USE_CUSTOM_CHANGES` branch; upstream `6e463de` replaced the `#else` branch's query with `ObjectManager.Aggressors`, and its tag went with it) | `BloogBot/AI/DependencyContainer.cs:75-77` |
 | `BloogBot/AI/DependencyContainer.cs` | 191, 277 | `FindClosestTarget`: `TargetingIncludedNames` is a string, so `.Any(n => u.Name.Contains(n))` enumerates its *characters* - any elite whose name shares one character with the setting bypasses the elite filter (both `#if` branches) | `BloogBot/AI/DependencyContainer.cs:174`, `:253` |
 | `BloogBot/AI/SharedStates/CombatStateBase.cs` | 73 | the `DeathsAtWp > 2` block dereferences a `FirstOrDefault()` that can be null, and `Int32.Parse` on an empty `Links` string throws; either throws out of `Update()` on the bot's main loop | `BloogBot/AI/SharedStates/CombatStateBase.cs:70` |
 | `BloogBot.UI.Core/MainViewModel.cs` | 1759 | the `continue` in `InitializeCommandHandler` skips the loop's `await Task.Delay(250)`, so the login path spins with no delay at all | `BloogBot/UI/MainViewModel.cs:1737` |

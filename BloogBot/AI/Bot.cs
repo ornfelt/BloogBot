@@ -529,7 +529,9 @@ namespace BloogBot.AI
                         }
 
 #if USE_CUSTOM_CHANGES
-                        var player = ObjectManager.Player;
+                        // Refreshed first, as upstream 316296c does before its own read further down: between the
+                        // 500 ms enumerations the pointer can be stale. A failed refresh reads as null, like logged out.
+                        var player = ObjectManager.RefreshPlayer() ? ObjectManager.Player : null;
                         // Hoisted out of the guard below: playerInBg is read further down the tick, outside it.
                         // IsPlayerInBg only reads ObjectManager.MapId and never touches Player, so it is safe to
                         // evaluate whether or not the client is in-world.
@@ -618,6 +620,9 @@ namespace BloogBot.AI
                         }
 
 #if USE_CUSTOM_CHANGES
+                        if (player == null)
+                            return;
+
                         if (!player.IsInCombat && player.HasItemsToEquip)
                         {
                             if (player.LevelItemsDict.TryGetValue(player.Level, out List<int> itemIds))

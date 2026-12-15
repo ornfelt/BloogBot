@@ -4,9 +4,9 @@ Upstream: <https://github.com/DrewKestell/BloogBot> branch `main`, wired into th
 `upstream` remote and fetched at the start of every run (read as `upstream/main`). The former
 `upstream-local` path remote into a `~/Downloads/BloogBot` clone is gone (2026-11-20).
 Fork point: `1d0057c` - Merge branch 'main' of github.com:DrewKestell/BloogBot into main
-High-water mark: `ba112e2` (every commit up to and including this one is decided)
+High-water mark: `7424b7a` (every commit up to and including this one is decided)
 Upstream HEAD when last checked: `56fe217` `StuckState: pop after timeout when unable to move free` (2026-12-15)
-Remaining after the high-water mark: `4`
+Remaining after the high-water mark: `3`
 Local customizations: guarded by `USE_CUSTOM_CHANGES`, defined for every `.csproj` in
 `Directory.Build.props` (property `UseCustomChanges`, default `true`, off with
 `-p:UseCustomChanges=false`) and in `Loader/Loader.vcxproj` (`CustomChangesDefine`, prefixed to its four
@@ -166,7 +166,7 @@ fork fix); their Date is the fork commit's and Origin and Handling are `-`.
 | 94 | `316296c` | 2026-12-14 | upstream | Bot: refresh player on main thread before starting and ticking | adapted | needed | `BloogBot/AI/Bot.cs` | main: `05bcb90` + mirror `85e9410` (adapted, needed; mirrored) - **same resolution as main, the mirror decision carried over** (as main row 94). Landed in two commits: the pick `3b1dbb5` (body keeps upstream's message and names the upstream sha and the resolution), then the mirror `9c1a5cf` with main's subject and message. One file, +50/-8: `Start`, `Travel`, `StartPowerlevel` and `StartGathering` call `ObjectManager.RefreshPlayer()` first in their main-thread setup and `Stop()` / return when it fails, then skip the loop when `!running`; `Travel`'s closest-waypoint lookup moves into the main-thread block; both tick loops refresh before reading `ObjectManager.Player`. All **shared code** except `StartInternal`'s tick read - the one conflict, upstream's refresh against the `#if` branch's `HasItemsToEquip` block on the same lines; it went into the **`#else` branch** verbatim, as on main. The `Travel` hunk applied around this branch's `Enumerable.Reverse` API-map swap without a conflict. Proof: `Bot.cs` vs main's `05bcb90` keeps the unchanged net9 delta (+17/-4 before and after); `git patch-id --stable` matches neither (the swap and the header sit in hunk context). 0 API-map scan hits; no file added. **mirrored** (`9c1a5cf`, as main `85e9410`, which applied here unchanged): the `#if` tick reads `ObjectManager.RefreshPlayer() ? ObjectManager.Player : null` at its top (plus a two-line comment), and the `#if` block after the LoginState handling starts with `if (player == null) return;`; the null-tolerant `if (player != null)` block between them is shared with main (`868ff82`). After the mirror, `Bot.cs` vs main's `85e9410`: the same +17/-4. Guard counts unchanged at 24 files / 83 lines. Builds after the pick and after the mirror, all exit 0, 0 errors: Avalonia off 36 warnings, Wpf off 36, Avalonia on 39, Wpf on 39 (unchanged). No native build needed. |
 | - | (mirror) `9c1a5cf` | 2026-12-15 | - | Mirror `316296c` fix into the USE_CUSTOM_CHANGES branch | applied | - | - | Not an upstream commit - main's `85e9410` redone with its subject and message (its diff applied unchanged). `BloogBot/AI/Bot.cs` (+6/-1), `StartInternal`'s `#if` branches only: the top-of-tick read is `ObjectManager.RefreshPlayer() ? ObjectManager.Player : null` (plus a two-line comment), and the `#if` block after the LoginState handling starts with `if (player == null) return;`. The off-configuration is unchanged. Four builds green. |
 | 95 | `ba112e2` | 2026-12-14 | upstream | LoginState: wait for valid player object before completing login | applied | as-is | - | main: `3e033a1` (applied, as-is) - **same resolution as main**. Clean cherry-pick (fork `f2e4185`, body keeps upstream's message and names the upstream sha), no conflicts. One file, +6/-0: both places where `LoginState` finds the client in-world return and retry on the next tick unless `ObjectManager.RefreshPlayer()` succeeds, before popping the state and calling `onLoginComplete`. `git patch-id --stable` identical for upstream, main's `3e033a1` and this landing (`c087febdfe8d`). File vs main's copy: header line only (+2/-1). `LoginState.cs` carries no guard; the fork's `#if` `onLoginComplete` body (`ResetValues`) gets the same valid player as upstream's. 0 API-map scan hits; no file added. **mirror n/a: no guarded file touched.** Guard counts unchanged at 24 files / 83 lines. Builds, all exit 0, 0 errors: Avalonia off 36 warnings, Wpf off 36, Avalonia on 39, Wpf on 39 (unchanged). No native build needed. |
-| 96 | `7424b7a` | 2026-12-15 | upstream | {CombatStateBase,MoveToTargetStateBase}: bail out on unselectable or undamaged targets | pending | - | - | main: `6ce2c05` (applied, as-is) |
+| 96 | `7424b7a` | 2026-12-15 | upstream | {CombatStateBase,MoveToTargetStateBase}: bail out on unselectable or undamaged targets | applied | as-is | - | main: `6ce2c05` (applied, as-is) - **same resolution as main**. Clean cherry-pick (fork `27f47a7`, body keeps upstream's message and names the upstream sha), no conflicts; `CombatStateBase.cs`, `ObjectManager.cs` and `WoWUnit.cs` auto-merged. 4 files, +97/-20: new `ObjectManager.UnselectableGuids` that `WoWUnit.NotAttackable` also consults, a new `WoWUnit.IsFriendly`; `MoveToTargetStateBase` stops on a vanished, dead, non-attackable or friendly target and marks a target `SetTarget` cannot select after 2 s; `CombatStateBase`'s 30 s give-up measures the time since the target last lost health, blacklists once, leaves through `CleanUp()`, gains a non-attackable / friendly bail-out and the same 2 s unselectable timer, and skips a `NotAttackable` threat after a kill. Every hunk is **shared code**, as on main. `git patch-id --stable` equals main's `6ce2c05` (`df3572da6cc1`; upstream's differs through the guard lines). Files vs main's copies: header line only (+2/-1) for `MoveToTargetStateBase.cs`, `ObjectManager.cs` and `WoWUnit.cs`; `CombatStateBase.cs` keeps its unchanged port delta (+12/-2 - the header, the dropped `using BloogBot.Properties;` with its comment, and the `DeathsAtWp` `POTENTIAL BUG FOUND` tag, which stays: upstream did not touch that block). 0 API-map scan hits; no file added. **mirror n/a (as main row 96) on `CombatStateBase.cs`: shared code** - none of its `#if` regions holds the code upstream corrected, and the `#if` `FindThreat` / `FindClosestTarget` filter on `NotAttackable` (row 76's mirror), so the unselectable mark reaches the fork's pickers too. Guard counts unchanged at 24 files / 83 lines. Builds, all exit 0, 0 errors: Avalonia off 36 warnings, Wpf off 36, Avalonia on 39, Wpf on 39 (unchanged). No native build needed. |
 | 97 | `13a1ca9` | 2026-12-15 | upstream | Bot: do not reset stuck-in-state timer on StuckState | pending | - | - | main: `8f749ea` (adapted, needed) |
 | 98 | `8bc09c0` | 2026-12-15 | upstream | {MoveToCorpseState,ResurrectFromGraveyardState}: walk back to graveyard when out of Spirit Healer range | pending | - | - | main: `bc01874` (adapted, as-is) |
 | 99 | `56fe217` | 2026-12-15 | upstream | StuckState: pop after timeout when unable to move free | pending | - | - | main: `d56c713` (adapted, requested) |
@@ -259,7 +259,7 @@ upstream wrote them.
 
 ## Guarded files
 
-**On net9-port** (2026-11-20): `git grep -c USE_CUSTOM_CHANGES -- ':!*.md'` = **24 files / 81 lines** (78 until row 70's `d05ea92`) -
+**On net9-port** (2026-12-15): `git grep -c USE_CUSTOM_CHANGES -- ':!*.md'` = **24 files / 83 lines** (78 until row 70's `d05ea92`, 81 until row 91: `ReleaseCorpseState.cs`'s `#if !USE_CUSTOM_CHANGES` `triedSoulstone` field and `Bot.cs`'s `ForcedWpPath` clearing in `44a4d8e`) -
 the C# and C++ sources below plus `Directory.Build.props` and `Loader/Loader.vcxproj`; no `.csproj`
 carries the symbol. `GrindState.cs` has one more guard than on `main` (the missing-hotspot warning from
 `2c9dd54`, this branch's replica of `main`'s `0592173`). The table describes the regions; counts in older
@@ -375,6 +375,22 @@ None of these is an upstream commit, so none has a row.
 None.
 
 ## Notes carried forward
+
+- **Run of 2026-12-15 (lenovo2): rows 72-96 landed, 97-99 pending.** Upstream `9bba46a`..`7424b7a`
+  (25 commits) landed in order, with main's four mirrors (`5518d45`, `f33f3d1`, `44a4d8e`, `9c1a5cf`) and
+  one follow-up (`21c08e0`) redone with main's subjects; the run stopped at its line budget, not on a
+  question. Upstream's commits from `9bba46a` on drop the UTF-8 BOM in many files: where that first
+  line carries the port header here, the header stays first and the BOM removal is matched (rows 72,
+  74, 81, 82, 89, 91 and the live shells in rows 75, 87), so the per-file proof against `main`'s landing
+  reads +1/-0 for such a file instead of +2/-1, and `patch-id` matches neither side (row 67). Row 86's
+  pick `78f567a` does not build on its own (fixed by `21c08e0`). Landing commits carry upstream's whole
+  message, body included, then the `Cherry-picked from upstream` line; rows 74-78's landings were
+  reworded before anything was pushed to restore upstream's bodies (and the ledger's fork shas remapped).
+  Warnings are now 36 (off) / 39 (on): four more SYSLIB0032 from upstream's new
+  `[HandleProcessCorruptedStateExceptions]` attributes (rows 83, 88), counted in `PORT_STATUS.md`'s
+  runtime-note deviation. Row 87 forced the Avalonia shell to software rendering for parity with WPF -
+  a net9-only judgment recorded in `PORT_STATUS.md`'s deviations; revert that line if the user prefers
+  Avalonia's GPU renderer.
 
 - **net9-port build environment, 2026-11-20.** .NET SDK 11.0.100 (the only SDK installed) builds
   `BloogBot_net9.sln`'s `net9.0-windows` projects; baseline `dotnet build BloogBot_net9.sln -c Debug` = exit 0,

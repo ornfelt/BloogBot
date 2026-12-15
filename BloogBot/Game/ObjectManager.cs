@@ -315,9 +315,7 @@ namespace BloogBot.Game
                 {
                     Player?.Invalidate();
                     Pet = null;
-                }
-                else
-                {
+
                     // Logged out. The client has freed everything these point at, and nothing else
                     // clears them, so they used to stay dangling until the next login - anything
                     // still reading one was reading freed memory. The command-handler loop does
@@ -328,9 +326,9 @@ namespace BloogBot.Game
                     // legacyCorruptedStateExceptionsPolicy, so the access violation arrived as a
                     // catchable AccessViolationException and the loop just logged it. .NET 9 has no
                     // equivalent setting - a corrupted-state exception is always fatal - so the
-                    // dangling references have to go instead of being caught.
+                    // dangling references have to go instead of being caught. Invalidate() above
+                    // already makes anything still holding the old LocalPlayer read defaults.
                     Player = null;
-                    Pet = null;
                     playerGuid = 0;
 
                     if (Objects.Count > 0)

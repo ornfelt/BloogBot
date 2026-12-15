@@ -37,18 +37,27 @@ The fork has two long-lived branches that both take upstream commits:
 | `main` | .NET Framework 4.8, old-style csproj, `BloogBot.sln`, MSBuild | its own `UPSTREAM_SYNC.md` / `upstream_info.txt` |
 | `net9-port` | .NET 9 replica of `main`, branched from it at `3fa79c9` (2026-09-22); SDK-style projects, `BloogBot_net9.sln`, `dotnet build` - see `.claude/skills/bloogbot-net9-port/SKILL.md` | its own `UPSTREAM_SYNC.md` / `upstream_info.txt` |
 
+Each branch has its own folder (since 2026-12-15): `main` in `$code_root_dir/dev/cs/BloogBot`,
+`net9-port` in `$code_root_dir/dev/cs/BloogBot_net9`, two clones of `ornfelt/BloogBot`. Neither
+folder ever switches branches: `main`'s MSBuild build fails in a folder `dotnet build` has restored
+(`project.assets.json` in `obj\`), and both builds write to `Bot\`.
+
 Each branch carries its own copy of this skill. **This section only applies when `net9-port` is
 checked out**, and it overrides the rest of the file wherever the two disagree. Everything below it
 is kept as close to `main`'s copy as possible, so skill changes made on `main` still cherry-pick
-here. Where the rest of the file says `main` as the branch being written to, read `net9-port`;
+here (the `FORK` / `$repo` paths are this copy's own: `dev/cs/BloogBot_net9`). Where the rest of the file says `main` as the branch being written to, read `net9-port`;
 `upstream/main` and "upstream's `main`" still mean upstream.
 
 ### Branch and history
 
 - **Pre-check.** `HEAD` must be `net9-port`. If it is anything else, stop and name the branch that is
-  checked out. Never `git checkout` anything on the run's own: there is one worktree, and switching
-  branches swaps the whole tree, the ledger and this skill. Phase 0 and the `commented` branch's
+  checked out. Never `git checkout` anything on the run's own: switching branches swaps the whole
+  tree, the ledger and this skill, and `main` has its own folder. Phase 0 and the `commented` branch's
   "switch to `main`" rule never run here.
+- **`main` is read as `origin/main`**, never as a local `main` branch (this clone's may be missing or
+  far behind) and never from the `dev/cs/BloogBot` folder. Fetch it at the start of every run, next
+  to the upstream fetch: `git -C "$FORK" fetch origin`. A landing on `main` that is not pushed yet
+  is not visible here.
 - **Source.** Upstream commits are cherry-picked from their **upstream sha**, exactly as on `main`.
   Never cherry-pick `main`'s landing commits or its `Record upstream ...` ledger commits, and never
   merge `main`, `origin/main`, `migrate-to-net9` or any commit of `main`'s (its rejoin `4ef1d3c`
@@ -57,7 +66,7 @@ here. Where the rest of the file says `main` as the branch being written to, rea
   cherry-picked here; if it also touches `UPSTREAM_SYNC.md` or `upstream_info.txt`, pick it with
   `-n` and `git restore --staged --worktree` those two before committing.
 - **`main` is the reference resolution.** When `main` already landed the same upstream commit, read
-  its row (`git show main:UPSTREAM_SYNC.md`) and its landing commit (`git show <main sha>`) before
+  its row (`git show origin/main:UPSTREAM_SYNC.md`) and its landing commit (`git show <main sha>`) before
   resolving, and resolve the same way unless the port's shape forces a difference. The row's Notes
   say `main: <sha>` and either "same resolution as main" or exactly how it differs. Quick check for a
   pick that needed no port change: `git show <sha> | git patch-id --stable` of the net9 landing
@@ -89,15 +98,14 @@ here. Where the rest of the file says `main` as the branch being written to, rea
   on both branches, so row numbers match `main`'s - still, look a commit up in `main`'s ledger by
   sha, not by number.
 - **Rebuild.** A missing ledger is not setup mode here - offer `rebuild` instead. A match found only
-  on `main` (`git log main --not HEAD upstream/main`) is a reference, not a landing: the row stays
+  on `main` (`git log origin/main --not HEAD upstream/main`) is a reference, not a landing: the row stays
   `pending`. Compare "already in the code" modulo the port transforms below. Rows 1-61's landing
   commits are ancestors of `net9-port` through `3fa79c9` and stay valid.
 - **`packages/`** at the repository root is the NuGet restore output of `main`'s .NET Framework
   builds (182 MB; `main`'s projects load DLLs from it by `HintPath` and import SQLite / MSTest build
-  targets from it). This branch never reads it, but
-  it stays on disk when the worktree switches branches. `.gitignore` ignores it here as on `main`
-  (`/packages/`, added 2026-11-20). Never commit it, and never delete it - `main`'s next build needs
-  it. If it ever shows up as `?? packages/` again, the ignore rule was lost: restore the rule, do not
+  targets from it). This branch never reads it, and it belongs in `main`'s folder, not here.
+  `.gitignore` ignores it here as on `main`
+  (`/packages/`, added 2026-11-20). Never commit it. If it ever shows up as `?? packages/` again, the ignore rule was lost: restore the rule, do not
   stage the folder.
 
 ### What a hunk lands on
@@ -184,7 +192,7 @@ and step 7. Every "both configurations", "both builds" and "the off-build" in th
 the default (Wpf, on):
 
 ```powershell
-$repo = "$env:code_root_dir\dev\cs\BloogBot"
+$repo = "$env:code_root_dir\dev\cs\BloogBot_net9"
 $sln  = "$repo\BloogBot_net9.sln"
 dotnet build $sln -c Debug -p:Ui=Avalonia -p:UseCustomChanges=false -nologo -v:m; Write-Output "avalonia off exit=$LASTEXITCODE"
 dotnet build $sln -c Debug -p:UseCustomChanges=false -nologo -v:m;               Write-Output "wpf off exit=$LASTEXITCODE"
@@ -201,7 +209,7 @@ dotnet build $sln -c Debug -nologo -v:m;                                        
   Evaluation only, it builds nothing (`-getProperty` refuses a `.sln`, hence the loop):
 
   ```powershell
-  cd "$env:code_root_dir\dev\cs\BloogBot"
+  cd "$env:code_root_dir\dev\cs\BloogBot_net9"
   $projs = dotnet sln BloogBot_net9.sln list | Select-String '\.csproj$' | ForEach-Object { $_.Line.Trim() }
   foreach ($p in $projs) {
     $on  = dotnet msbuild $p -nologo -p:Configuration=Debug -getProperty:DefineConstants
@@ -304,7 +312,7 @@ behind.
 ### Output on this branch
 
 - Item 1 also names the row's `main` reference (`main: <sha>`, its status and handling), both
-  high-water marks (this branch's, and `main`'s from `git show main:upstream_info.txt`) and this
+  high-water marks (this branch's, and `main`'s from `git show origin/main:upstream_info.txt`) and this
   branch's `rev-list --left-right --count upstream/main...HEAD`. The fetch line reads "upstream has N
   commits this branch's ledger has not seen (M of them already landed on main)".
 - Item 2 also says whether `Directory.Build.props` / `.targets`, `UnportedOriginals.targets` or an
@@ -320,7 +328,7 @@ behind.
 
 Target - the fork this skill writes to, remote `origin` = `https://github.com/ornfelt/BloogBot`:
 
-`$code_root_dir/dev/cs/BloogBot` (PowerShell: `$env:code_root_dir\dev\cs\BloogBot`)
+`$code_root_dir/dev/cs/BloogBot_net9` (PowerShell: `$env:code_root_dir\dev\cs\BloogBot_net9`)
 
 `code_root_dir` is an environment variable. Note the `C#` path segment: in PowerShell the `#` must
 be inside a quoted string or the rest of the line becomes a comment.
@@ -332,7 +340,7 @@ in the fork). `upstream/main` is a remote-tracking ref - fetching moves it, noth
 no run ever checks it out, merges it into `main` (except "Clearing it" below) or writes to it.
 
 ```bash
-FORK="$code_root_dir/dev/cs/BloogBot"
+FORK="$code_root_dir/dev/cs/BloogBot_net9"
 UPSTREAM_URL="https://github.com/DrewKestell/BloogBot"
 ```
 
@@ -355,7 +363,7 @@ it.** That is what makes recent upstream commits visible; the ledger and `upstre
 then compared against a current `upstream/main`.
 
 ```bash
-FORK="$code_root_dir/dev/cs/BloogBot"
+FORK="$code_root_dir/dev/cs/BloogBot_net9"
 UPSTREAM_URL="https://github.com/DrewKestell/BloogBot"
 
 # add the remote when it is missing
@@ -392,7 +400,7 @@ git -C "$FORK" log -1 --format='%h %cs %s' upstream/main
 
 ## Scope guard
 
-- Write only inside `$code_root_dir/dev/cs/BloogBot`.
+- Write only inside `$code_root_dir/dev/cs/BloogBot_net9`.
 - **Upstream is read-only.** The `upstream` remote is only ever fetched from (see "Fetching"):
   never push to it, never check out `upstream/main` or an upstream sha, never pull or rebase onto
   it. Reading it is `git log`, `git show`, `git diff`, `git cat-file`, `git ls-tree`, `git rev-list`
@@ -699,7 +707,7 @@ A bare `mirror` or `no-mirror` with no commit id means the newest row whose `Not
 **Before anything else**, check these things, then do "Fetching":
 
 ```bash
-FORK="$code_root_dir/dev/cs/BloogBot"
+FORK="$code_root_dir/dev/cs/BloogBot_net9"
 cat "$FORK/UPSTREAM_SYNC.md" 2>/dev/null || echo "NO LEDGER - setup mode"
 cat "$FORK/upstream_info.txt" 2>/dev/null
 git -C "$FORK" rev-parse --abbrev-ref HEAD      # must be main (or net9-port - see "Running on the net9-port branch")
@@ -727,7 +735,7 @@ Runs once, before any upstream commit is touched.
 ### 1. Get onto main and confirm the fork point
 
 ```bash
-FORK="$code_root_dir/dev/cs/BloogBot"
+FORK="$code_root_dir/dev/cs/BloogBot_net9"
 
 git -C "$FORK" status --short                  # must be clean
 git -C "$FORK" checkout main
@@ -782,7 +790,7 @@ Both must compile. This is the point of the whole phase.
 
 ```powershell
 $msbuild = "C:\Program Files\Microsoft Visual Studio\18\Community\MSBuild\Current\Bin\MSBuild.exe"
-$repo = "$env:code_root_dir\dev\cs\BloogBot"
+$repo = "$env:code_root_dir\dev\cs\BloogBot_net9"
 
 & $msbuild "$repo\BloogBot.sln" -p:Configuration=Debug -p:Platform=x86 -v:m -nologo -m
 Write-Output "exit=$LASTEXITCODE"
@@ -997,7 +1005,7 @@ Recompute the high-water mark, `Remaining` and `upstream_info.txt` from the rows
 ### 1. Orient
 
 ```bash
-FORK="$code_root_dir/dev/cs/BloogBot"
+FORK="$code_root_dir/dev/cs/BloogBot_net9"
 
 cat "$FORK/UPSTREAM_SYNC.md"                       # the cheap answer first
 # then "Fetching": remote add if missing, git fetch upstream
@@ -1294,7 +1302,7 @@ Do not raise the same question again on a later run.
 
 ```powershell
 $msbuild = "C:\Program Files\Microsoft Visual Studio\18\Community\MSBuild\Current\Bin\MSBuild.exe"
-$repo = "$env:code_root_dir\dev\cs\BloogBot"
+$repo = "$env:code_root_dir\dev\cs\BloogBot_net9"
 
 & $msbuild "$repo\BloogBot.sln" -p:Configuration=Debug -p:Platform=x86 -p:UseCustomChanges=false -v:m -nologo -m
 Write-Output "off exit=$LASTEXITCODE"

@@ -35,35 +35,37 @@ here - none of them apply to this tree.
 
 ## Source and target
 
-Source and port live in **one repository and one worktree**, `$code_root_dir/dev/cs/BloogBot`
-(PowerShell: `$env:code_root_dir\dev\cs\BloogBot`), on two branches:
+Source and port live in **one repository, `ornfelt/BloogBot`, on two branches, each with its own
+folder** (two clones, since 2026-12-15):
 
-- **Source** (read-only reference): branch `main`, the .NET Framework 4.8 solution. It keeps
-  receiving upstream syncs and fork fixes.
-- **Port**: branch `net9-port`, the .NET 9 replica, branched from `main` at `3fa79c9` (2026-09-22)
+- **Source** (read-only reference): branch `main`, in `$code_root_dir/dev/cs/BloogBot`, the .NET
+  Framework 4.8 solution. It keeps receiving upstream syncs and fork fixes.
+- **Port**: branch `net9-port`, in `$code_root_dir/dev/cs/BloogBot_net9` (PowerShell:
+  `$env:code_root_dir\dev\cs\BloogBot_net9`), the .NET 9 replica, branched from `main` at `3fa79c9` (2026-09-22)
   and rewritten in place; `BloogBot_net9.sln` sits at the repository root.
 
-There is no `dev/cs/BloogBot_net9` directory and no second repository. That was the original plan
-(setup was written for it); in practice setup converted a clone of the source in place - see
-`PORT_STATUS.md` "Blocked" - and the result is the `net9-port` branch. The .NET Framework originals
+There is no second repository. That was the original plan (setup was written for it); in practice
+setup converted a clone of the source in place - see `PORT_STATUS.md` "Blocked" - and the result is
+the `net9-port` branch. The .NET Framework originals
 that have no in-place port (`BloogBot/UI/*.cs`, `Properties/*`) are still on disk there, excluded by
 `UnportedOriginals.targets`.
 
-Only one branch can be checked out at a time, so the source is **read through git, never by
-checking `main` out**:
+The source is **read through git as `origin/main`, never by checking `main` out** here and never
+through a local `main` branch (this clone's may be missing or far behind):
 
 ```bash
-REPO="$code_root_dir/dev/cs/BloogBot"
-git -C "$REPO" show main:<path>                    # one original file
-git -C "$REPO" diff main HEAD -- <path>            # original vs port
-git -C "$REPO" ls-tree -r --name-only main         # every source file
-git -C "$REPO" grep -n <pattern> main -- '*.cs'    # search the source
+REPO="$code_root_dir/dev/cs/BloogBot_net9"
+git -C "$REPO" fetch origin                               # once, at the start of a run
+git -C "$REPO" show origin/main:<path>                    # one original file
+git -C "$REPO" diff origin/main HEAD -- <path>            # original vs port
+git -C "$REPO" ls-tree -r --name-only origin/main         # every source file
+git -C "$REPO" grep -n <pattern> origin/main -- '*.cs'    # search the source
 ```
 
-Throughout the rest of this file, `$DST`, `BloogBot_net9/` and "the port tree" mean that worktree
+Throughout the rest of this file, `$DST`, `BloogBot_net9/` and "the port tree" mean that folder
 with `net9-port` checked out; `$SRC` and "the source tree" mean the `main` branch, read with the
-commands above - a `find` or `grep` over `$SRC` becomes `git ls-tree -r --name-only main` or
-`git grep ... main --`.
+commands above - a `find` or `grep` over `$SRC` becomes `git ls-tree -r --name-only origin/main` or
+`git grep ... origin/main --`.
 
 ### What is in the source tree
 
@@ -100,22 +102,22 @@ Write only on the `net9-port` branch of this repository. **Never edit `main`'s c
 not a `.csproj`, not a `.vcxproj`, not a `.xaml`, not a `.sql` - and never check `main` out from this
 skill: it has to keep building as it is and it has to stay the reference for every later run. If the
 source looks wrong, tag it in the *port* (see "POTENTIAL BUG FOUND") and say so in the summary
-instead of fixing it. Nothing outside `$code_root_dir/dev/cs/BloogBot` is touched.
+instead of fixing it. Nothing outside `$code_root_dir/dev/cs/BloogBot_net9` is touched.
 
 ## Branch
 
 Every run starts on `net9-port`:
 
 ```bash
-REPO="$code_root_dir/dev/cs/BloogBot"
+REPO="$code_root_dir/dev/cs/BloogBot_net9"
 [ "$(git -C "$REPO" branch --show-current)" = "net9-port" ] || echo "STOP: check out net9-port first"
 ```
 
 If another branch is checked out, stop and say so - never switch branches on the user's behalf:
-there is one worktree, and a checkout swaps the whole tree. If the worktree is dirty with changes
-this skill did not make, stop as well. `packages/` at the root is the NuGet output of
-`main`'s .NET Framework builds, which `main`'s projects load by `HintPath`; this branch does not use
-it, and `.gitignore` ignores it (`/packages/`) - never commit or delete it.
+a checkout swaps the whole tree, and `main` has its own folder. If the worktree is dirty with changes
+this skill did not make, stop as well. `packages/` is the NuGet output of
+`main`'s .NET Framework builds, which `main`'s projects load by `HintPath`; it belongs in `main`'s
+folder, and `.gitignore` ignores it here too (`/packages/`) - never commit it.
 
 `net9-port` tracks `origin/net9-port`. Never push it to `origin/main` or `origin/migrate-to-net9`
 (a leftover of the original two-repository plan that plays no part now).
@@ -139,7 +141,7 @@ The port replicates `main`. After the branch point, two kinds of change reach `m
   work. Find them with
 
   ```bash
-  git -C "$REPO" log --oneline 3fa79c9..main --not upstream/main -- '*.cs' '*.xaml' '*.csproj' '*.vcxproj' '*.cpp' '*.h' '*.sql' '*.json'
+  git -C "$REPO" log --oneline 3fa79c9..origin/main --not upstream/main -- '*.cs' '*.xaml' '*.csproj' '*.vcxproj' '*.cpp' '*.h' '*.sql' '*.json'
   ```
 
   minus `main`'s landing commits for upstream ledger rows (and their follow-ups), and minus changes
@@ -194,7 +196,7 @@ Work out the current state from the trees themselves - that is the authoritative
 deciding anything:
 
 ```bash
-REPO="$code_root_dir/dev/cs/BloogBot"
+REPO="$code_root_dir/dev/cs/BloogBot_net9"
 cd "$REPO"
 
 # right branch, and does the solution exist?
@@ -202,7 +204,7 @@ git branch --show-current            # must be net9-port
 ls BloogBot_net9.sln
 
 # every source file that has to end up somewhere (the .NET Framework tree on main)
-git ls-tree -r --name-only main | grep -E '\.(cs|xaml)$' \
+git ls-tree -r --name-only origin/main | grep -E '\.(cs|xaml)$' \
   | grep -vE '^(packages|Bot|Debug|Release)/|/(obj|bin)/' | sort > /tmp/bloogbot-src.txt
 
 # every source file the port already claims, via the header line each ported file carries
@@ -218,7 +220,7 @@ git grep -l 'TODO: port body here' -- '*.cs' '*.xaml' '*.axaml' | sort
 git grep -n 'POTENTIAL BUG FOUND' -- ':!*.md' | wc -l
 
 # changes made directly on main since the branch point (see "What the port is based on")
-git log --oneline 3fa79c9..main --not upstream/main -- '*.cs' '*.xaml' '*.csproj' '*.vcxproj' '*.cpp' '*.h' '*.sql' '*.json'
+git log --oneline 3fa79c9..origin/main --not upstream/main -- '*.cs' '*.xaml' '*.csproj' '*.vcxproj' '*.cpp' '*.h' '*.sql' '*.json'
 ```
 
 `PORT_STATUS.md` is a hint that makes this cheaper, not a substitute for it: read it first, then
@@ -847,7 +849,7 @@ Rules:
 A run that touches either shell proves they still match, and reports the result:
 
 ```bash
-DST="$code_root_dir/dev/cs/BloogBot"     # net9-port checked out
+DST="$code_root_dir/dev/cs/BloogBot_net9"     # net9-port checked out
 W="$DST/BloogBot.UI.Wpf/MainWindow.xaml"
 A="$DST/BloogBot.UI.Avalonia/MainWindow.axaml"
 
@@ -974,7 +976,7 @@ Rule: **a package is carried across only when a ported `.cs` file actually refer
 check before adding one:
 
 ```bash
-git -C "$code_root_dir/dev/cs/BloogBot" grep -n -e 'using MessagePack' -e 'using StreamJsonRpc' -e 'using Nerdbank' main -- '*.cs'
+git -C "$code_root_dir/dev/cs/BloogBot_net9" grep -n -e 'using MessagePack' -e 'using StreamJsonRpc' -e 'using Nerdbank' origin/main -- '*.cs'
 ```
 
 ## Known blockers
@@ -1008,7 +1010,7 @@ so in the summary, and stop. **Do not invent a workaround that changes behavior.
 Compiling in **all four configurations** is the acceptance bar for a run:
 
 ```powershell
-cd "$env:code_root_dir/dev/cs/BloogBot"     # net9-port checked out
+cd "$env:code_root_dir/dev/cs/BloogBot_net9"     # net9-port checked out
 dotnet build BloogBot_net9.sln -c Debug
 dotnet build BloogBot_net9.sln -c Debug -p:Ui=Avalonia
 dotnet build BloogBot_net9.sln -c Debug -p:UseCustomChanges=false
@@ -1016,7 +1018,7 @@ dotnet build BloogBot_net9.sln -c Debug -p:Ui=Avalonia -p:UseCustomChanges=false
 ```
 
 ```bash
-cd "$code_root_dir/dev/cs/BloogBot"     # net9-port checked out
+cd "$code_root_dir/dev/cs/BloogBot_net9"     # net9-port checked out
 dotnet build BloogBot_net9.sln -c Debug
 dotnet build BloogBot_net9.sln -c Debug -p:Ui=Avalonia
 dotnet build BloogBot_net9.sln -c Debug -p:UseCustomChanges=false

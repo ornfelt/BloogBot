@@ -1,2 +1,2 @@
 BloogBot
-  commit 2b373fc62ca2148e83332a70c8e0c66ffb3a4e00
+  commit 407edb71fcacbe751ec4fcd79295efc22c79ea3e

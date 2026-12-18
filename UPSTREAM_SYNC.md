@@ -3,18 +3,19 @@
 Upstream: <https://github.com/DrewKestell/BloogBot> branch `main`, wired into this repo as the
 `upstream` remote and fetched at the start of every run (read as `upstream/main`). The former
 `upstream-local` path remote into a `~/Downloads/BloogBot` clone is obsolete since 2026-11-20 and
-never fetched; it is still configured (checked 2026-12-15) - `git remote remove upstream-local`
+never fetched; it is still configured (checked 2026-12-18) - `git remote remove upstream-local`
 tidies it up.
 Fork point: `1d0057c` - Merge branch 'main' of github.com:DrewKestell/BloogBot into main
 High-water mark: `56fe217` (every commit up to and including this one is decided)
-Upstream HEAD when last checked: `56fe217` `StuckState: pop after timeout when unable to move free` (2026-12-15)
+Upstream HEAD when last checked: `56fe217` `StuckState: pop after timeout when unable to move free` (2026-12-18)
 Remaining after the high-water mark: `0`
 Local customizations: guarded by `USE_CUSTOM_CHANGES`, defined in `BloogBot/BloogBot.csproj`,
 `FrostMageBot/FrostMageBot.csproj` and `Loader/Loader.vcxproj`. `ArmsWarriorBot` and
 `ShadowPriestBot` had their toggles removed after `569d3cb` left them with no guards.
 Branch: `main`. The `commented` branch is out of scope.
 Histories rejoined at `a9be5e8` on 2026-09-22 by merge `b5334a2` (tree unchanged), and again at
-`fc6e580` on 2026-11-20 by merge `4ef1d3c` (tree unchanged). Between the two the fork gained the
+`fc6e580` on 2026-11-20 by merge `4ef1d3c` (tree unchanged), and a third time at `56fe217` on
+2026-12-18 by merge `af6cf3b` (tree unchanged). Between the first two the fork gained the
 `migrate-to-net9` fixes (merge `0df33fa`) - see "Fork changes since the rejoin".
 
 Ledger reshaped 2026-10-22 to the current skill's format: Date, Origin and Handling columns, the
@@ -360,7 +361,36 @@ None.
 
 ## Notes carried forward
 
-- **Caught up again on 2026-12-15 (rows 96-99, `7424b7a`..`56fe217`); histories still not rejoined.** The run
+- **Caught up again, and the histories were rejoined a third time on 2026-12-18.** (Settled.) The
+  run's `git fetch upstream` found nothing new (`upstream/main` still `56fe217`, 2026-12-15), so
+  the high-water mark is `upstream/main` and, per the skill's 'Nothing left' stop, the rejoin
+  merge was made without asking (the user, 2026-12-18; run unattended by upstream-mastermind on
+  lenovo2). Before the merge `rev-list --left-right --count upstream/main...main` was
+  **28 behind / 476 ahead** - the 28 upstream commits after `fc6e580` (rows 72-99), all landed by
+  cherry-pick; after it, **0 behind / 477 ahead**, and `git merge-base --is-ancestor upstream/main
+  main` succeeds. The merge is `af6cf3b`, made with `--no-commit --no-ff` and **proved to change
+  nothing**: `main^{tree}` was `46ffa6dd` before and `git write-tree` returned `46ffa6dd` after
+  resolving, and `git diff af6cf3b^1 af6cf3b` is empty. `-s ours` was not used.
+
+  Superset diagnostic taken first: `diff --stat upstream/main main` was 63 files, **+5616/-75** -
+  the same 75 deletions as at the second rejoin, all in the files listed there. Ten conflicts, all
+  read and resolved to ours. Eight in guarded files - `Bot.cs`, `DependencyContainer.cs`,
+  `CombatStateBase.cs`, `MoveToCorpseState.cs`, `ReleaseCorpseState.cs`, `RetrieveCorpseState.cs`,
+  `StuckState.cs`, `MemoryManager.cs` - each **insertions-only** against `upstream/main`
+  (`Bot.cs` +453/-0, `DependencyContainer.cs` +164/-0, `MoveToCorpseState.cs` +148/-0, ...), so
+  `--ours` discarded nothing. Two in unguarded files, each one of the documented fork fixes under
+  "Fork changes since the rejoin", not a pick that failed to land: `ObjectManager.cs` (+18/-0,
+  `1181793`'s logout cleanup after upstream's own `Player?.Invalidate()`, as arranged at row 86)
+  and `MainViewModel.cs` (+7/-1, row 93's `ObjectManager.IsLoggedIn` check - the one replaced
+  upstream line, a superset of upstream's `player != null && player.IsValid`). No rebuild was
+  needed: the tree is the one built green in both configurations at the `56fe217` mirror
+  `a7d19c6` (the commits after it touch only this ledger and the skill file).
+
+  **Not pushed** - the upstream-mastermind run (or the user) runs `git push origin main`, a
+  fast-forward; GitHub's banner and `git_fork_status.py` show 0 behind only after that push.
+
+- **Caught up again on 2026-12-15 (rows 96-99, `7424b7a`..`56fe217`); histories still not rejoined.**
+  (Settled by the 2026-12-18 rejoin `af6cf3b` above.) The run
   was unattended, so the rejoin merge from 'Clearing it' was only offered again, not made. Before
   it, counting from before the ledger commit that records row 99:
   `rev-list --left-right --count upstream/main...main` is **28 behind / 472 ahead**, and
@@ -370,7 +400,8 @@ None.
   +5614/-75 (the ledger included). Neither the question nor the mirror bears on the rejoin, which
   changes no content.
 
-- **Caught up again on 2026-12-15 (rows 72-95, `9bba46a`..`ba112e2`); histories not rejoined yet.** The runs were
+- **Caught up again on 2026-12-15 (rows 72-95, `9bba46a`..`ba112e2`); histories not rejoined yet.**
+  (Settled by the 2026-12-18 rejoin `af6cf3b` above.) The runs were
   unattended, so the rejoin merge from 'Clearing it' was only offered, not made (after row 93, and
   again after row 95). Before it, counting the ledger commit that records row 95:
   `rev-list --left-right --count upstream/main...main` is **24 behind / 464 ahead**, and

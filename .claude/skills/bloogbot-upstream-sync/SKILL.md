@@ -1134,15 +1134,22 @@ Five stopping conditions:
   empty run that says "nothing left" is a correct run. If the fetch failed, say "caught up with the
   last fetched `upstream/main`" instead - it is not proof that upstream has nothing new.
   Then check `git -C "$FORK" rev-list --left-right --count upstream/main...main`: when the left
-  (behind) number is above 0, offer the rejoin merge from "Clearing it" so GitHub stops showing the
-  fork as behind, and run it if the user says yes - never push; the user runs `git push origin main`.
-  The run that lands the last pending commit is caught up too, so it makes the same offer.
+  (behind) number is above 0, make the rejoin merge from "Clearing it" in the same run, without
+  asking, so GitHub stops showing the fork as behind - never push; the push (`git push origin main`)
+  is the user's, or the upstream-mastermind run's that started this one. The run that lands the last
+  pending commit is caught up too, so it makes the same merge. Only a failed proof stops it (see
+  "Clearing it").
 
 ## The 'N commits behind' banner
 
 Expect GitHub to report the fork as **N commits behind** `DrewKestell/BloogBot`, where N is the
 number of upstream commits landed so far - eventually all 61 sitting after the fork point. This is
 normal and is **not** a sign that anything is missing.
+
+**Caught up means nothing behind** (the user, 2026-12-18): the fork should not show as behind for
+commits it has already landed. Every caught-up run therefore ends with the rejoin merge from
+"Clearing it", so once it is pushed GitHub and `git_fork_status.py` show 0 behind, and between
+caught-up runs the count is only the commits landed since the last rejoin.
 
 Cherry-pick copies a commit's content but creates a new commit: different parent, different
 committer, therefore a different SHA. Upstream's commits never become ancestors of the fork, and
@@ -1171,8 +1178,10 @@ upstream code instead of guarding it, fix that, and do not paper over it with a 
 Only when the sync is **caught up** - the high-water mark equals a freshly fetched `upstream/main`. Never
 mid-sync, and with 61 commits to work through that means not for a long while: merging early would
 make unprocessed upstream commits ancestors and pull all their content in at once, which defeats
-one-commit-at-a-time and makes the ledger's high-water mark a lie. Ask the user first; this
-rewrites nothing but it does change a branch they publish.
+one-commit-at-a-time and makes the ledger's high-water mark a lie. Don't ask first (the user,
+2026-12-18): it rewrites nothing, and the tree-hash proof below is what makes it safe. If the proof
+fails - a conflict that should not be there, or a `write-tree` hash that differs - run
+`git -C "$FORK" merge --abort`, ask, and stop.
 
 ```bash
 git -C "$FORK" rev-parse main^{tree}                    # note this hash
@@ -1198,8 +1207,8 @@ is ever wrong. On a fork with this much local divergence that assertion is much 
 looks.
 
 Commit the merge with a message saying why the histories were rejoined and that the tree is
-unchanged. Then stop - **the no-push rule still applies**. Tell the user to run
-`git push origin main` themselves; it is a fast-forward and needs no force. Record the merge in
+unchanged. Then stop - **the no-push rule still applies**. `git push origin main` is the user's (or
+the upstream-mastermind run's); it is a fast-forward and needs no force. Record the merge in
 `UPSTREAM_SYNC.md`.
 
 Afterwards the merge base moves from the fork point to upstream HEAD, so the next run's `rev-list`

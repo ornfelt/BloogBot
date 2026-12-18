@@ -5,7 +5,7 @@ Upstream: <https://github.com/DrewKestell/BloogBot> branch `main`, wired into th
 `upstream-local` path remote into a `~/Downloads/BloogBot` clone is gone (2026-11-20).
 Fork point: `1d0057c` - Merge branch 'main' of github.com:DrewKestell/BloogBot into main
 High-water mark: `56fe217` (every commit up to and including this one is decided)
-Upstream HEAD when last checked: `56fe217` `StuckState: pop after timeout when unable to move free` (2026-12-15)
+Upstream HEAD when last checked: `56fe217` `StuckState: pop after timeout when unable to move free` (2026-12-18)
 Remaining after the high-water mark: `0`
 Local customizations: guarded by `USE_CUSTOM_CHANGES`, defined for every `.csproj` in
 `Directory.Build.props` (property `UseCustomChanges`, default `true`, off with
@@ -23,8 +23,9 @@ net9-port branch"). Native projects only when a commit touched them, with VS 18 
 Histories rejoined at `a9be5e8` on 2026-09-22 by merge `b5334a2` (tree unchanged) - shared with
 `main`, which this branch left after it. `main`'s second rejoin (`4ef1d3c`, at `fc6e580`) is not in
 this history. **This branch rejoined on its own at `fc6e580` on 2026-11-20 by merge `28a6340` (tree
-unchanged; 10 behind / 438 ahead -> 0 behind / 439 ahead)** - the next rejoin's coverage check uses
-`U` = `fc6e580`, `M` = `28a6340`.
+unchanged; 10 behind / 438 ahead -> 0 behind / 439 ahead)**, and **again at `56fe217` on 2026-12-18 by
+merge `085b397` (tree unchanged; 28 behind / 507 ahead -> 0 behind / 508 ahead)** - the next rejoin's
+coverage check uses `U` = `56fe217`, `M` = `085b397`.
 Rows 1-61 were landed on `main` before the branch point. Their fork commits are ancestors here
 through `3fa79c9`, and the port carried their content into the .NET 9 files; their Notes describe
 `main`'s .NET Framework tree (line numbers, MSBuild results, guard counts) and are history, not this
@@ -396,7 +397,41 @@ None.
 
 ## Notes carried forward
 
+- **Rejoined again on 2026-12-18 (lenovo2, an unattended upstream-mastermind run).** The fetch brought
+  nothing new: `upstream/main` is still `56fe217` (2026-12-15), equal to this ledger's high-water mark and
+  to `origin/main`'s `upstream_info.txt`, so nothing was left to land and the 'Nothing left' stop made the
+  'Clearing it' merge without asking (the skill's rule since `1cb0cac`). Merge `085b397`, made with
+  `git merge --no-commit --no-ff upstream/main` (only `upstream/main` - never `main` or `origin/main`):
+  `rev-list --left-right --count upstream/main...HEAD` went from **28 behind / 507 ahead** to **0 behind /
+  508 ahead**, and `merge-base HEAD upstream/main` moved from `fc6e580` to `56fe217`.
+
+  **Coverage**: `git range-diff -s fc6e580..upstream/main 28a6340..HEAD -- . ':!UPSTREAM_SYNC.md'
+  ':!upstream_info.txt' ':!.claude' ':!PORT_STATUS.md'` paired 27 of the 28 upstream commits (each `!`);
+  retried with `--creation-factor=95` it pairs row 99's adapted landing `98e8167` with `56fe217` too, so no
+  `<  -:` line is left. The `>` lines are this branch's own: `059f333` (the code-dir rename), the six
+  mirrors (`5518d45`, `f33f3d1`, `44a4d8e`, `9c1a5cf`, `c0cea91`, `e32b7c4`) and the follow-up `21c08e0`.
+
+  **No content change**: fourteen conflicts, each this branch carrying upstream's change in its own form
+  and resolved with `--ours` as its landing row records - the port header against upstream's BOM removal
+  (`Functions.cs` row 72, `ThreadSynchronizer.cs` row 74, `Logger.cs` row 81, `GatherObjectState.cs`
+  row 82, `MoveToCorpseState.cs` row 89, `Bot.cs` / `ResurrectFromGraveyardState.cs` /
+  `RetrieveCorpseState.cs` row 91, `StuckState.cs` row 99); `#if USE_CUSTOM_CHANGES` blocks against an empty
+  upstream side (`Bot.cs`, `DependencyContainer.cs`, `CombatStateBase.cs`, `MoveToCorpseState.cs`,
+  `ReleaseCorpseState.cs`, `RetrieveCorpseState.cs`, `StuckState.cs`, `MemoryManager.cs`); `Bot.cs`'s
+  `Enumerable.Reverse` API-map swap beside row 94's `Travel` hunk; and `ObjectManager.cs`'s net9-only
+  logout block (`37301e3`, merged into upstream's branch by `21c08e0`, row 86). Cross-check: each of the 14
+  files, preprocessed with `USE_CUSTOM_CHANGES` off and the port header dropped, differs from
+  `upstream/main` by the same lines it did at the last rejoin (`fc6e580` vs `28a6340`) or fewer - API-map
+  swaps, `POTENTIAL BUG FOUND` tags, a few unguarded usings and blank lines; `DependencyContainer.cs`
+  lost row 76's removed tag, `MoveToCorpseState.cs` its extra `using System;` (upstream has it now) and
+  `ObjectManager.cs` its second `else` (row 86). Every auto-merged file already equalled `HEAD`:
+  `git diff --cached --stat HEAD` printed nothing, and `git write-tree` returned `3ab84c3`, equal to the
+  pre-merge `HEAD^{tree}` - a byte-identical tree, so no rebuild was needed (the tree is the one built
+  green in all four configurations at row 99). Not pushed: `git push origin net9-port` is a fast-forward,
+  and GitHub's count updates only after it.
+
 - **Caught up on 2026-12-15 (lenovo2): rows 97-99 landed (`13a1ca9`..`56fe217`); histories not rejoined yet.**
+  (Settled: rejoined by `085b397` on 2026-12-18, see above.)
   The run picked up where the rows 72-96 run stopped and landed the last three rows in order, with main's
   two mirrors redone with main's subjects (`c0cea91` on main's own call, `e32b7c4` on the user's answer on
   `main`, not asked again). The high-water mark equals `upstream/main` (`56fe217`, 2026-12-15) and
